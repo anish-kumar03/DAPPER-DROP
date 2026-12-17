@@ -38,6 +38,8 @@ export const numericPriceSchema = z
     "Price must have at most 2 decimal places.",
   );
 
+export const auditLogStatusSchema = z.enum(["SUCCEEDED", "FAILED", "REJECTED"]);
+
 export const upsertCategorySchema = z.object({
   id: uuidSchema.optional(),
   parentId: uuidSchema.nullable().optional(),
@@ -46,6 +48,8 @@ export const upsertCategorySchema = z.object({
   department: departmentSchema,
   description: z.string().trim().max(500).nullable().optional(),
   iconName: z.string().trim().max(60).nullable().optional(),
+  artworkStorageBucket: z.string().trim().max(100).nullable().optional(),
+  artworkStoragePath: z.string().trim().max(300).nullable().optional(),
   sortOrder: z.number().int().min(0).max(10_000).default(0),
   isActive: z.boolean().default(true),
 });
@@ -71,6 +75,15 @@ export const upsertProductSchema = z.object({
   productType: productTypeSchema.default("AFFILIATE"),
   publishingStatus: publishingStatusSchema.default("DRAFT"),
   featuredStatus: featuredStatusSchema.default("NONE"),
+  ownershipOwner: z.string().trim().max(160).nullable().optional(),
+  internalSku: z
+    .string()
+    .trim()
+    .max(80)
+    .regex(/^[A-Za-z0-9_-]+$/, "Internal SKU must use letters, digits, '-' or '_'.")
+    .nullable()
+    .optional(),
+  ownedInventoryQuantity: z.number().int().min(0).max(1_000_000).nullable().optional(),
 });
 
 export const upsertProductOfferSchema = z
@@ -174,37 +187,70 @@ export const upsertMarketplaceSchema = z.object({
   syncEnabled: z.boolean().default(false),
 });
 
-export const upsertHomepageSectionSchema = z.object({
-  sectionKey: slugSchema,
-  displayOrder: z.number().int().min(0).max(100),
-  isEnabled: z.boolean(),
-  eyebrow: z.string().trim().max(120).nullable().optional(),
-  title: z.string().trim().min(1).max(180),
-  subtitle: z.string().trim().max(400).nullable().optional(),
-  ctaLabel: z.string().trim().max(80).nullable().optional(),
-  ctaHref: z.string().trim().max(200).nullable().optional(),
-  maxItems: z.number().int().min(1).max(24).default(4),
+export const homepageSectionConfigSchema = z.object({
+  heroBannerSlug: z.string().trim().max(120).optional(),
+  pinnedProductIds: z.array(uuidSchema).max(24).default([]),
+  spotlightBrandIds: z.array(uuidSchema).max(12).default([]),
+  pinnedCollectionSlugs: z.array(slugSchema).max(12).default([]),
 });
 
-export const upsertBannerSchema = z.object({
-  id: uuidSchema.optional(),
-  slug: slugSchema,
-  title: z.string().trim().min(1).max(180),
-  subtitle: z.string().trim().max(400).nullable().optional(),
-  ctaLabel: z.string().trim().max(80).nullable().optional(),
-  ctaHref: z.string().trim().max(200).nullable().optional(),
-  storageBucket: z.string().trim().max(100).nullable().optional(),
-  storagePath: z.string().trim().max(300).nullable().optional(),
-  placement: z.enum(["HERO", "DEPARTMENT", "PROMO"]).default("HERO"),
-  publishingStatus: publishingStatusSchema.default("DRAFT"),
-  sortOrder: z.number().int().min(0).max(1000).default(0),
-});
+export const upsertHomepageSectionSchema = z
+  .object({
+    sectionKey: slugSchema,
+    displayOrder: z.number().int().min(0).max(100),
+    isEnabled: z.boolean(),
+    eyebrow: z.string().trim().max(120).nullable().optional(),
+    title: z.string().trim().min(1).max(180),
+    subtitle: z.string().trim().max(400).nullable().optional(),
+    ctaLabel: z.string().trim().max(80).nullable().optional(),
+    ctaHref: z.string().trim().max(200).nullable().optional(),
+    maxItems: z.number().int().min(1).max(24).default(4),
+    startsAt: z.string().datetime().nullable().optional(),
+    endsAt: z.string().datetime().nullable().optional(),
+    config: homepageSectionConfigSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.startsAt && data.endsAt && data.endsAt <= data.startsAt) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endsAt"],
+        message: "Schedule end time must be after the start time.",
+      });
+    }
+  });
+
+export const upsertBannerSchema = z
+  .object({
+    id: uuidSchema.optional(),
+    slug: slugSchema,
+    title: z.string().trim().min(1).max(180),
+    subtitle: z.string().trim().max(400).nullable().optional(),
+    ctaLabel: z.string().trim().max(80).nullable().optional(),
+    ctaHref: z.string().trim().max(200).nullable().optional(),
+    storageBucket: z.string().trim().max(100).nullable().optional(),
+    storagePath: z.string().trim().max(300).nullable().optional(),
+    placement: z.enum(["HERO", "DEPARTMENT", "PROMO"]).default("HERO"),
+    publishingStatus: publishingStatusSchema.default("DRAFT"),
+    sortOrder: z.number().int().min(0).max(1000).default(0),
+    startsAt: z.string().datetime().nullable().optional(),
+    endsAt: z.string().datetime().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.startsAt && data.endsAt && data.endsAt <= data.startsAt) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endsAt"],
+        message: "Banner end time must be after the start time.",
+      });
+    }
+  });
 
 export const createAdminAuditLogSchema = z.object({
   actorUserId: uuidSchema.nullable().optional(),
   action: z.string().trim().min(1).max(120),
   entityType: z.string().trim().min(1).max(120),
   entityId: z.string().trim().max(160).nullable().optional(),
+  status: auditLogStatusSchema.default("SUCCEEDED"),
   payload: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -223,4 +269,4 @@ export type SaveProductInput = z.infer<typeof saveProductSchema>;
 export type UpsertMarketplaceInput = z.infer<typeof upsertMarketplaceSchema>;
 export type UpsertHomepageSectionInput = z.infer<typeof upsertHomepageSectionSchema>;
 export type UpsertBannerInput = z.infer<typeof upsertBannerSchema>;
-export type CreateAdminAuditLogInput = z.infer<typeof createAdminAuditLogSchema>;
+export type CreateAdminAuditLogInput = z.input<typeof createAdminAuditLogSchema>;

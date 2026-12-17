@@ -14,7 +14,7 @@ All schema objects reside in `public` (and storage buckets in `storage`) and are
 | `public.offer_data_source` | `API_FEED`, `ADMIN_MANUAL`, `PARTNER_EXPORT` | Provenance of offer pricing                                                   |
 | `public.offer_sync_status` | `ACTIVE`, `STALE`, `PAUSED`, `ERROR`         | Sync pipeline status                                                          |
 
-## Domain Tables (32 Normalized Tables)
+## Domain Tables (34 Normalized Tables)
 
 ### 1. Identity
 
@@ -28,15 +28,15 @@ All schema objects reside in `public` (and storage buckets in `storage`) and are
 
 ### 2. Catalogue
 
-| Table                | Key Columns                                                                                                                                                    | Notes & Indexes                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `categories`         | `id`, `parent_id`, `slug` (UNIQUE), `name`, `department`, `sort_order`, `is_active`                                                                            | Indexed `(department, sort_order)`                                                                  |
-| `brands`             | `id`, `slug` (UNIQUE), `name`, `logo_storage_path`, `website_url`, `is_featured`, `is_active`                                                                  | Indexed `(is_featured, name)`                                                                       |
-| `products`           | `id`, `slug` (UNIQUE), `title`, `description`, `brand_id`, `category_id`, `product_type`, `publishing_status`, `featured_status`, `search_vector` (`tsvector`) | GIN FTS index + `pg_trgm` title GIN index + `(publishing_status, featured_status, created_at DESC)` |
-| `product_variants`   | `id`, `product_id`, `sku`, `variant_label`, `size_code`, `color_name`, `color_hex`, `attributes`                                                               | Unique `(product_id, sku)`                                                                          |
-| `product_images`     | `id`, `product_id`, `variant_id`, `storage_bucket`, `storage_path`, `external_url`, `alt_text`, `sort_order`, `is_primary`, `image_source`                     | Enforces either storage location or `external_url`                                                  |
-| `product_tags`       | `id`, `product_id`, `tag`                                                                                                                                      | Unique `(product_id, tag)` + tag B-tree index                                                       |
-| `product_categories` | `product_id`, `category_id`, `is_primary`                                                                                                                      | Composite PK `(product_id, category_id)`                                                            |
+| Table                | Key Columns                                                                                                                                                                                                                                                  | Notes & Indexes                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `categories`         | `id`, `parent_id`, `slug` (UNIQUE), `name`, `department`, `artwork_storage_bucket`, `artwork_storage_path`, `sort_order`, `is_active`                                                                                                                        | Indexed `(department, sort_order)`                          |
+| `brands`             | `id`, `slug` (UNIQUE), `name`, `logo_storage_path`, `website_url`, `is_featured`, `is_active`                                                                                                                                                                | Indexed `(is_featured, name)`                               |
+| `products`           | `id`, `slug` (UNIQUE), `title`, `description`, `brand_id`, `category_id`, `product_type`, `publishing_status`, `featured_status`, `ownership_owner`, `internal_sku`, `owned_inventory_quantity`, `published_at`, `archived_at`, `search_vector` (`tsvector`) | GIN FTS + `pg_trgm` title GIN + unique `internal_sku` index |
+| `product_variants`   | `id`, `product_id`, `sku`, `variant_label`, `size_code`, `color_name`, `color_hex`, `inventory_quantity`, `attributes`                                                                                                                                       | Unique `(product_id, sku)`                                  |
+| `product_images`     | `id`, `product_id`, `variant_id`, `storage_bucket`, `storage_path`, `external_url`, `alt_text`, `sort_order`, `is_primary`, `image_source`                                                                                                                   | Enforces either storage location or `external_url`          |
+| `product_tags`       | `id`, `product_id`, `tag`                                                                                                                                                                                                                                    | Unique `(product_id, tag)` + tag B-tree index               |
+| `product_categories` | `product_id`, `category_id`, `is_primary`                                                                                                                                                                                                                    | Composite PK `(product_id, category_id)`                    |
 
 ### 3. Marketplace & Offers
 
@@ -57,23 +57,24 @@ All schema objects reside in `public` (and storage buckets in `storage`) and are
 
 ### 5. User Activity
 
-| Table               | Key Columns                                                                                                | Security                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `saved_products`    | `id`, `user_id`, `product_id`, `offer_id`, `target_price`, `notes`                                         | Strict owner-only RLS (`auth.uid() = user_id`)     |
-| `recently_viewed`   | `id`, `user_id`, `product_id`, `viewed_at`                                                                 | Strict owner-only RLS                              |
-| `outbound_clicks`   | `id`, `user_id`, `product_id`, `offer_id`, `marketplace_id`, `session_hash`, `referrer_path`, `clicked_at` | Validated insert; owner/admin select               |
-| `search_history`    | `id`, `user_id`, `query_text`, `department_filter`, `result_count`, `searched_at`                          | Strict owner-only RLS                              |
-| `platform_feedback` | `id`, `user_id`, `category`, `subject`, `message`, `page_path`, `status`                                   | User/anon insert; owner/admin select; admin update |
+| Table                 | Key Columns                                                                                                | Security                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `saved_products`      | `id`, `user_id`, `product_id`, `offer_id`, `target_price`, `notes`                                         | Strict owner-only RLS (`auth.uid() = user_id`)                  |
+| `recently_viewed`     | `id`, `user_id`, `product_id`, `viewed_at`                                                                 | Strict owner-only RLS                                           |
+| `product_view_events` | `id`, `product_id`, `user_id`, `session_hash`, `viewed_at`                                                 | Validated insert for published products; admin aggregate select |
+| `outbound_clicks`     | `id`, `user_id`, `product_id`, `offer_id`, `marketplace_id`, `session_hash`, `referrer_path`, `clicked_at` | Validated insert; owner/admin select                            |
+| `search_history`      | `id`, `user_id`, `query_text`, `department_filter`, `result_count`, `searched_at`                          | Strict owner-only RLS                                           |
+| `platform_feedback`   | `id`, `user_id`, `category`, `subject`, `message`, `page_path`, `status`                                   | User/anon insert; owner/admin select; admin update              |
 
 ### 6. Administration & 7. Content
 
 | Table                   | Key Columns                                                                                                                                                              | Security                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `banners`               | `id`, `slug`, `title`, `subtitle`, `cta_label`, `cta_href`, `storage_bucket`, `storage_path`, `placement`, `publishing_status`, `sort_order`, `starts_at`, `ends_at`     | Public read `PUBLISHED` only; admin write                                                |
-| `homepage_sections`     | `id`, `section_key`, `display_order`, `is_enabled`, `eyebrow`, `title`, `subtitle`, `cta_label`, `cta_href`, `max_items`, `config`                                       | Public read `is_enabled = true`; admin write                                             |
+| `homepage_sections`     | `id`, `section_key`, `display_order`, `is_enabled`, `eyebrow`, `title`, `subtitle`, `cta_label`, `cta_href`, `max_items`, `starts_at`, `ends_at`, `config`               | Public read enabled active schedule; admin write                                         |
 | `notifications`         | `id`, `user_id`, `channel`, `title`, `body`, `metadata`, `status`, `sent_at`, `read_at`                                                                                  | Owner read & mark-read; admin/service insert                                             |
 | `sync_logs`             | `id`, `marketplace_id`, `job_name`, `status`, `records_processed`, `records_updated`, `error_summary`, `started_at`, `finished_at`                                       | Admin & `service_role` only                                                              |
-| `admin_audit_logs`      | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `payload`, `created_at`                                                                                     | Admin & `service_role` select/insert; **append-only** trigger blocks `UPDATE` / `DELETE` |
+| `admin_audit_logs`      | `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `status`, `payload`, `created_at`                                                                           | Admin & `service_role` select/insert; **append-only** trigger blocks `UPDATE` / `DELETE` |
 | `article_categories`    | `id`, `slug`, `name`, `description`, `sort_order`                                                                                                                        | Public read; admin write                                                                 |
 | `articles`              | `id`, `slug`, `title`, `excerpt`, `body_markdown`, `article_category_id`, `cover_storage_bucket`, `cover_storage_path`, `author_id`, `publishing_status`, `published_at` | Public read `PUBLISHED` only; admin write                                                |
 | `editorial_collections` | `id`, `slug`, `eyebrow`, `title`, `description`, `cta_label`, `cta_href`, `cover_storage_bucket`, `cover_storage_path`, `publishing_status`, `sort_order`                | Public read `PUBLISHED` only; admin write                                                |

@@ -75,6 +75,7 @@ export type Database = {
           entity_type: string;
           id: string;
           payload: NonNullable<Json>;
+          status: string;
         };
         ComputedFields: never;
         Insert: {
@@ -85,6 +86,7 @@ export type Database = {
           entity_type: string;
           id?: string;
           payload?: NonNullable<Json>;
+          status?: string;
         };
         Update: {
           action?: string;
@@ -94,6 +96,7 @@ export type Database = {
           entity_type?: string;
           id?: string;
           payload?: NonNullable<Json>;
+          status?: string;
         };
         Relationships: [];
       };
@@ -285,6 +288,8 @@ export type Database = {
       };
       categories: {
         Row: {
+          artwork_storage_bucket: string | null;
+          artwork_storage_path: string | null;
           created_at: string;
           department: string;
           description: string | null;
@@ -299,6 +304,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          artwork_storage_bucket?: string | null;
+          artwork_storage_path?: string | null;
           created_at?: string;
           department: string;
           description?: string | null;
@@ -312,6 +319,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          artwork_storage_bucket?: string | null;
+          artwork_storage_path?: string | null;
           created_at?: string;
           department?: string;
           description?: string | null;
@@ -501,11 +510,13 @@ export type Database = {
           cta_href: string | null;
           cta_label: string | null;
           display_order: number;
+          ends_at: string | null;
           eyebrow: string | null;
           id: string;
           is_enabled: boolean;
           max_items: number;
           section_key: string;
+          starts_at: string | null;
           subtitle: string | null;
           title: string;
           updated_at: string;
@@ -518,11 +529,13 @@ export type Database = {
           cta_href?: string | null;
           cta_label?: string | null;
           display_order: number;
+          ends_at?: string | null;
           eyebrow?: string | null;
           id?: string;
           is_enabled?: boolean;
           max_items?: number;
           section_key: string;
+          starts_at?: string | null;
           subtitle?: string | null;
           title: string;
           updated_at?: string;
@@ -534,11 +547,13 @@ export type Database = {
           cta_href?: string | null;
           cta_label?: string | null;
           display_order?: number;
+          ends_at?: string | null;
           eyebrow?: string | null;
           id?: string;
           is_enabled?: boolean;
           max_items?: number;
           section_key?: string;
+          starts_at?: string | null;
           subtitle?: string | null;
           title?: string;
           updated_at?: string;
@@ -1041,6 +1056,7 @@ export type Database = {
           color_name: string | null;
           created_at: string;
           id: string;
+          inventory_quantity: number | null;
           is_active: boolean;
           product_id: string;
           size_code: string | null;
@@ -1055,6 +1071,7 @@ export type Database = {
           color_name?: string | null;
           created_at?: string;
           id?: string;
+          inventory_quantity?: number | null;
           is_active?: boolean;
           product_id: string;
           size_code?: string | null;
@@ -1068,6 +1085,7 @@ export type Database = {
           color_name?: string | null;
           created_at?: string;
           id?: string;
+          inventory_quantity?: number | null;
           is_active?: boolean;
           product_id?: string;
           size_code?: string | null;
@@ -1085,15 +1103,53 @@ export type Database = {
           },
         ];
       };
+      product_view_events: {
+        Row: {
+          id: string;
+          product_id: string;
+          referrer_path: string | null;
+          user_id: string | null;
+          viewed_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          product_id: string;
+          referrer_path?: string | null;
+          user_id?: string | null;
+          viewed_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          referrer_path?: string | null;
+          user_id?: string | null;
+          viewed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_view_events_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       products: {
         Row: {
+          archived_at: string | null;
           brand_id: string;
           category_id: string;
           created_at: string;
           description: string | null;
           featured_status: Database["public"]["Enums"]["featured_status"];
           id: string;
+          internal_sku: string | null;
+          owned_inventory_quantity: number | null;
+          ownership_owner: string | null;
           product_type: Database["public"]["Enums"]["product_type"];
+          published_at: string | null;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
           search_vector: unknown;
           slug: string;
@@ -1102,13 +1158,18 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           brand_id: string;
           category_id: string;
           created_at?: string;
           description?: string | null;
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
+          internal_sku?: string | null;
+          owned_inventory_quantity?: number | null;
+          ownership_owner?: string | null;
           product_type?: Database["public"]["Enums"]["product_type"];
+          published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           search_vector?: never;
           slug: string;
@@ -1116,13 +1177,18 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
           brand_id?: string;
           category_id?: string;
           created_at?: string;
           description?: string | null;
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
+          internal_sku?: string | null;
+          owned_inventory_quantity?: number | null;
+          ownership_owner?: string | null;
           product_type?: Database["public"]["Enums"]["product_type"];
+          published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           search_vector?: never;
           slug?: string;
@@ -1504,6 +1570,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_admin_dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
       has_role: {
         Args: {
           check_user_id?: string;

@@ -33,3 +33,9 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 - Marketplace data must come exclusively from authorized affiliate APIs (`src/providers/marketplace/`). Unapproved HTML scraping is strictly prohibited (`AGENTS.md`).
 - Database access uses Supabase SSR sessions with PostgreSQL RLS (`supabase-server.ts`) and `src/proxy.ts` (`HttpOnly`, `SameSite=Lax`, HTTPS `Secure` cookies); privileged service-role access (`supabase-admin.ts`) is isolated to trusted server workflows such as `SUPER_ADMIN` role grants (`role.repository.ts`).
 - Full passwordless Email OTP, Indian `+91` Mobile OTP, TRAI DLT, SMTP isolation, and anti-abuse controls are documented in [Authentication, SMTP & SMS Security Guide](auth-smtp-sms.md).
+
+## 6. Admin CMS, Media Upload & Audit Controls
+
+- **Fail-Closed `/admin/*` & `/api/admin/*` Boundaries**: Every administrative page and route verifies authenticated `ADMIN` or `SUPER_ADMIN` roles on the server (`requireAdminPageContext`, `requireAdminApiContext`) in addition to PostgreSQL RLS and RPC role assertions (`public.get_admin_dashboard_metrics()`).
+- **Validated Media Uploads (`media-upload.service.ts`)**: All Storage uploads verify binary magic headers (JPEG, PNG, WebP, AVIF) or strip active scripts/event handlers from `brand-assets` SVGs, sanitize paths, enforce per-bucket size limits, and prohibit `CAMPAIGN_ART` from entering `product-uploads`.
+- **Immutable Audit Trail & PII Minimization**: Administrative writes, rejected duplicates, media uploads, and role changes emit `admin_audit_logs` records with safe metadata. The `/admin/users` directory exposes only masked email/phone hints (`maskEmail`, `maskPhoneE164`) and blocks moderation against `SUPER_ADMIN` accounts by non-super-admins.

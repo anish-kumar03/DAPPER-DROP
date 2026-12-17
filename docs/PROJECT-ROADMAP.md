@@ -4,20 +4,20 @@
 - Integration Branch: `develop`
 - Production Branch: `main`
 
-| Phase        | Scope                                                                             | Status       |
-| ------------ | --------------------------------------------------------------------------------- | ------------ |
-| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                        | Complete     |
-| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System              | Complete     |
-| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations         | Complete     |
-| **Phase 04** | **Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account** | **Complete** |
-| Phase 05     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync)    | Planned      |
-| Phase 06     | Live Catalog Search, Deal Verification Engine & Price History Tracking            | Planned      |
-| Phase 07     | User Saved Drops Sync, Comparison Persistence & Preferences                       | Planned      |
-| Phase 08     | Automated Scheduled Sync Jobs (`CRON_SECRET` Protected Pipelines)                 | Planned      |
-| Phase 09     | Transactional Email (SMTP) & SMS Price-Drop Alert Delivery                        | Planned      |
-| Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                         | Planned      |
-| Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening        | Planned      |
-| Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`             | Planned      |
+| Phase        | Scope                                                                              | Status       |
+| ------------ | ---------------------------------------------------------------------------------- | ------------ |
+| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                         | Complete     |
+| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System               | Complete     |
+| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations          | Complete     |
+| Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account      | Complete     |
+| **Phase 05** | **Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs)** | **Complete** |
+| Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync)     | Planned      |
+| Phase 07     | User Saved Drops Sync, Comparison Persistence & Preferences                        | Planned      |
+| Phase 08     | Automated Scheduled Sync Jobs (`CRON_SECRET` Protected Pipelines)                  | Planned      |
+| Phase 09     | Transactional Email (SMTP) & SMS Price-Drop Alert Delivery                         | Planned      |
+| Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                          | Planned      |
+| Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening         | Planned      |
+| Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`              | Planned      |
 
 ## Phase 04 Deliverables Checklist
 
@@ -29,3 +29,13 @@
 - [x] Protected eight-section **Account Dashboard** (`/account`, `saved`, `recent`, `activity`, `notifications`, `preferences`, `security`, `privacy`) supporting display name edits, preferences, notifications, secondary OTP verification, deletion requests, and sign-out
 - [x] Strict RBAC hierarchy (`USER`, `ADMIN`, `SUPER_ADMIN`) protecting `/admin` and restricting role assignment (`POST/DELETE /api/admin/roles`) exclusively to `SUPER_ADMIN` with immutable audit logs
 - [x] Unit, API route integration, live Supabase GoTrue/Mailpit OTP tests (`npm run test:db`), Playwright E2E auth checks, and [SMTP/SMS/DLT auth security documentation](security/auth-smtp-sms.md)
+
+## Phase 05 Deliverables Checklist
+
+- [x] PostgreSQL migration `20261217000700_admin_cms_extensions.sql` extending `categories` (`artwork_storage_bucket`, `artwork_storage_path`), `products` (`ownership_owner`, `internal_sku`, `owned_inventory_quantity`, `published_at`, `archived_at`), `product_variants` (`inventory_quantity`), `homepage_sections` (`starts_at`, `ends_at`), `admin_audit_logs` (`status`), `product_view_events`, `category-artwork` bucket, and RBAC-gated `public.get_admin_dashboard_metrics()` RPC
+- [x] Multi-page private **Admin CMS Workspace** at `/admin` (Overview, Products CRUD, Add/Edit Product Editor, Categories, Brands, Homepage CMS, Analytics, Audit Logs, Users & Roles Governance) protected via fail-closed SSR auth (`requireAdminPageContext`), proxy redirect, API `requireAdminApiContext`, and PostgreSQL RLS
+- [x] Complete **Product Management** (`AFFILIATE`, `MANUAL`, and first-party `OWNED` with zero checkout/payment flows): create, read, update, archive, confirmation-gated delete, publish, unpublish, duplicate, live discount preview, size/color variants, tags, and duplicate identifier detection
+- [x] **Category, Brand & Homepage Merchandising CMS**: parent category trees, sort orders, artwork uploads, brand logos & spotlight flags, banner placement/schedules, and configurable homepage section placements
+- [x] Hardened **Supabase Storage Media Pipeline** (`media-upload.service.ts` + `POST /api/admin/media/upload`) verifying magic bytes and stripping active XSS vectors in SVG uploads while separating `CAMPAIGN_ART` from `product-uploads`
+- [x] Live DB **Admin Analytics** tables/charts over real recorded PostgreSQL events (`views`, `saves`, `outbound_clicks`), immutable **Audit Trail Inspector**, and PII-minimized **User Directory & Moderation**
+- [x] Unit (`tests/unit/admin-cms.test.ts`), RBAC route integration (`tests/integration/admin-cms-routes.test.ts`), live Supabase CMS & RLS (`tests/db/supabase-admin-cms.test.ts`), and Playwright E2E boundary tests (`tests/e2e/admin-cms.spec.ts`)

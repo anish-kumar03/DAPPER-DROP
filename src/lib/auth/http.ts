@@ -52,6 +52,21 @@ export class RateLimitError extends AppError {
   }
 }
 
+export async function readJsonBody(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new ValidationError("Request payload must be valid JSON.");
+  }
+}
+
+export function noStoreJson(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 export function toAuthApiErrorResponse(error: unknown): NextResponse {
   if (error instanceof RateLimitError) {
     return NextResponse.json(

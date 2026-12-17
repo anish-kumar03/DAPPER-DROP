@@ -25,8 +25,8 @@
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
-│   │   ├── admin/                 # RBAC-protected Admin Console (ADMIN / SUPER_ADMIN)
-│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations & SUPER_ADMIN roles
+│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, analytics, audit-logs, users)
+│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations & RBAC `/api/admin/*` endpoints
 │   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
 │   │   ├── brands/                # Brand directory route
 │   │   ├── compare/               # Side-by-side product comparison workspace
@@ -51,6 +51,7 @@
 │   ├── config/                    # Site metadata, theme tokens, navigation taxonomy, editable homepage config, env loaders
 │   ├── features/
 │   │   ├── account/               # Eight-section Account Dashboard client panels and sign-out controls
+│   │   ├── admin/                 # Admin CMS tables, product editor, category/brand/homepage/user managers, analytics & schemas
 │   │   ├── alerts/                # Price-drop notification channel validation schemas
 │   │   ├── auth/                  # Passwordless OTP forms, abuse guard, Indian +91 normalization & redirect helpers
 │   │   ├── catalog/               # ProductCard, ProductGrid, FilterSidebar, SortDropdown, ProductGallery, BrandCard, CategoryTile, query utils, dev fixtures
@@ -66,7 +67,7 @@
 │   ├── providers/
 │   │   └── marketplace/           # MarketplaceProvider contract, Flipkart adapter, and registry
 │   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, role, admin, marketplace)
-│   ├── services/                  # Server-only orchestration (health, offer pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger)
+│   ├── services/                  # Server-only orchestration (admin-cms, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
 │   ├── types/                     # Shared API response and domain contracts
 │   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
 │   └── proxy.ts                   # Next.js 16 session refresh and private-route fail-closed proxy

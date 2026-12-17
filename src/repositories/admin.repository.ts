@@ -1,5 +1,9 @@
 import "server-only";
 
+import {
+  adminDashboardMetricsSchema,
+  type AdminDashboardMetrics,
+} from "@/features/admin/schemas";
 import type { Json, Tables } from "@/lib/db/types";
 import {
   createAdminAuditLogSchema,
@@ -97,6 +101,9 @@ export async function upsertHomepageSection(
         cta_label: input.ctaLabel ?? null,
         cta_href: input.ctaHref ?? null,
         max_items: input.maxItems,
+        starts_at: input.startsAt ?? null,
+        ends_at: input.endsAt ?? null,
+        ...(input.config ? { config: toJsonObject(input.config) } : {}),
         updated_by: validActorId,
       },
       { onConflict: "section_key" },
@@ -105,6 +112,21 @@ export async function upsertHomepageSection(
     .single();
 
   return unwrapData(data, error, "upsertHomepageSection");
+}
+
+export async function listAllBannersAdmin(
+  client: AppSupabaseClient,
+): Promise<BannerRow[]> {
+  const { data, error } = await client
+    .from("banners")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw mapDatabaseError(error, "listAllBannersAdmin");
+  }
+  return data ?? [];
 }
 
 export async function upsertBanner(
@@ -119,29 +141,50 @@ export async function upsertBanner(
   );
   const validActorId = actorUserId ? parseWithSchema(uuidSchema, actorUserId) : null;
 
+  const payload = {
+    slug: input.slug,
+    title: input.title,
+    subtitle: input.subtitle ?? null,
+    cta_label: input.ctaLabel ?? null,
+    cta_href: input.ctaHref ?? null,
+    storage_bucket: input.storageBucket ?? null,
+    storage_path: input.storagePath ?? null,
+    placement: input.placement,
+    publishing_status: input.publishingStatus,
+    sort_order: input.sortOrder,
+    starts_at: input.startsAt ?? null,
+    ends_at: input.endsAt ?? null,
+    created_by: validActorId,
+  };
+
+  if (input.id) {
+    const { data, error } = await client
+      .from("banners")
+      .update(payload)
+      .eq("id", input.id)
+      .select("*")
+      .single();
+    return unwrapData(data, error, "upsertBanner:update");
+  }
+
   const { data, error } = await client
     .from("banners")
-    .upsert(
-      {
-        ...(input.id ? { id: input.id } : {}),
-        slug: input.slug,
-        title: input.title,
-        subtitle: input.subtitle ?? null,
-        cta_label: input.ctaLabel ?? null,
-        cta_href: input.ctaHref ?? null,
-        storage_bucket: input.storageBucket ?? null,
-        storage_path: input.storagePath ?? null,
-        placement: input.placement,
-        publishing_status: input.publishingStatus,
-        sort_order: input.sortOrder,
-        created_by: validActorId,
-      },
-      { onConflict: "slug" },
-    )
+    .upsert(payload, { onConflict: "slug" })
     .select("*")
     .single();
 
   return unwrapData(data, error, "upsertBanner");
+}
+
+export async function deleteBanner(
+  client: AppSupabaseClient,
+  bannerId: string,
+): Promise<void> {
+  const validId = parseWithSchema(uuidSchema, bannerId);
+  const { error } = await client.from("banners").delete().eq("id", validId);
+  if (error) {
+    throw mapDatabaseError(error, "deleteBanner");
+  }
 }
 
 export async function recordAdminAuditLog(
@@ -161,12 +204,54 @@ export async function recordAdminAuditLog(
       action: input.action,
       entity_type: input.entityType,
       entity_id: input.entityId ?? null,
+      status: input.status,
       payload: toJsonObject(input.payload),
     })
     .select("*")
     .single();
 
   return unwrapData(data, error, "recordAdminAuditLog");
+}
+
+export async function listAuditLogsAdmin(
+  client: AppSupabaseClient,
+  options?: {
+    action?: string;
+    entityType?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  },
+): Promise<{ items: AdminAuditLogRow[]; total: number }> {
+  const limit = Math.min(Math.max(options?.limit ?? 25, 1), 100);
+  const page = Math.max(options?.page ?? 1, 1);
+  const offset = (page - 1) * limit;
+
+  let query = client
+    .from("admin_audit_logs")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (options?.action && options.action !== "ALL") {
+    query = query.eq("action", options.action);
+  }
+  if (options?.entityType && options.entityType !== "ALL") {
+    query = query.eq("entity_type", options.entityType);
+  }
+  if (options?.status && options.status !== "ALL") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, count, error } = await query;
+  if (error) {
+    throw mapDatabaseError(error, "listAuditLogsAdmin");
+  }
+
+  return {
+    items: data ?? [],
+    total: count ?? 0,
+  };
 }
 
 export async function listRecentSyncLogs(
@@ -184,4 +269,19 @@ export async function listRecentSyncLogs(
     throw mapDatabaseError(error, "listRecentSyncLogs");
   }
   return data ?? [];
+}
+
+export async function getAdminDashboardMetrics(
+  client: AppSupabaseClient,
+): Promise<AdminDashboardMetrics> {
+  const { data, error } = await client.rpc("get_admin_dashboard_metrics");
+  if (error) {
+    throw mapDatabaseError(error, "getAdminDashboardMetrics");
+  }
+
+  return parseWithSchema(
+    adminDashboardMetricsSchema,
+    data,
+    "Invalid dashboard metrics payload returned from database.",
+  );
 }
