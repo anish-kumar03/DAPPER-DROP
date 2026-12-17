@@ -1,0 +1,226 @@
+import { z } from "zod";
+import {
+  currencyCodeSchema,
+  e164PhoneSchema,
+  safeExternalUrlSchema,
+  slugSchema,
+} from "@/lib/validation/common.schema";
+
+export const uuidSchema = z.string().uuid();
+
+export const productTypeSchema = z.enum(["AFFILIATE", "MANUAL", "OWNED"]);
+export const publishingStatusSchema = z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]);
+export const featuredStatusSchema = z.enum(["NONE", "FEATURED", "TRENDING", "HERO"]);
+export const stockStatusSchema = z.enum(["IN_STOCK", "OUT_OF_STOCK", "UNKNOWN"]);
+export const offerDataSourceSchema = z.enum([
+  "API_FEED",
+  "ADMIN_MANUAL",
+  "PARTNER_EXPORT",
+]);
+export const offerSyncStatusSchema = z.enum(["ACTIVE", "STALE", "PAUSED", "ERROR"]);
+export const departmentSchema = z.enum([
+  "clothing",
+  "shoes",
+  "accessories",
+  "grooming",
+]);
+
+/**
+ * Validates fixed-point 2-decimal prices stored in NUMERIC(12, 2).
+ */
+export const numericPriceSchema = z
+  .number()
+  .finite()
+  .positive()
+  .max(999_999_999.99)
+  .refine(
+    (value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6,
+    "Price must have at most 2 decimal places.",
+  );
+
+export const upsertCategorySchema = z.object({
+  id: uuidSchema.optional(),
+  parentId: uuidSchema.nullable().optional(),
+  slug: slugSchema,
+  name: z.string().trim().min(1).max(120),
+  department: departmentSchema,
+  description: z.string().trim().max(500).nullable().optional(),
+  iconName: z.string().trim().max(60).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const upsertBrandSchema = z.object({
+  id: uuidSchema.optional(),
+  slug: slugSchema,
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(1000).nullable().optional(),
+  logoStoragePath: z.string().trim().max(300).nullable().optional(),
+  websiteUrl: safeExternalUrlSchema.nullable().optional(),
+  isFeatured: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+});
+
+export const upsertProductSchema = z.object({
+  id: uuidSchema.optional(),
+  slug: slugSchema,
+  title: z.string().trim().min(2).max(240),
+  description: z.string().trim().max(4000).nullable().optional(),
+  brandId: uuidSchema,
+  categoryId: uuidSchema,
+  productType: productTypeSchema.default("AFFILIATE"),
+  publishingStatus: publishingStatusSchema.default("DRAFT"),
+  featuredStatus: featuredStatusSchema.default("NONE"),
+});
+
+export const upsertProductOfferSchema = z
+  .object({
+    id: uuidSchema.optional(),
+    productId: uuidSchema,
+    marketplaceId: uuidSchema,
+    externalProductId: z.string().trim().min(1).max(160),
+    sourceProductUrl: safeExternalUrlSchema,
+    affiliateUrl: safeExternalUrlSchema,
+    sellingPrice: numericPriceSchema,
+    mrp: numericPriceSchema.nullable().optional(),
+    currency: currencyCodeSchema.default("INR"),
+    stockStatus: stockStatusSchema.default("UNKNOWN"),
+    sourceLastUpdatedAt: z.string().datetime().nullable().optional(),
+    lastCheckedAt: z.string().datetime().nullable().optional(),
+    offerExpiry: z.string().datetime().nullable().optional(),
+    dataSource: offerDataSourceSchema.default("API_FEED"),
+    syncStatus: offerSyncStatusSchema.default("ACTIVE"),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.mrp !== undefined && data.mrp !== null && data.mrp < data.sellingPrice) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["mrp"],
+        message: "MRP must be greater than or equal to selling price.",
+      });
+    }
+  });
+
+export const recordPriceObservationSchema = z.object({
+  offerId: uuidSchema,
+  productId: uuidSchema,
+  marketplaceId: uuidSchema,
+  previousPrice: numericPriceSchema.nullable().optional(),
+  newPrice: numericPriceSchema,
+  currency: currencyCodeSchema.default("INR"),
+  observedAt: z.string().datetime().optional(),
+  sourceReference: z.string().trim().min(1).max(200),
+});
+
+export const recordStockObservationSchema = z
+  .object({
+    offerId: uuidSchema,
+    productId: uuidSchema,
+    marketplaceId: uuidSchema,
+    previousStatus: stockStatusSchema.nullable().optional(),
+    newStatus: stockStatusSchema,
+    observedAt: z.string().datetime().optional(),
+    sourceReference: z.string().trim().min(1).max(200),
+    apiCheckSucceeded: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.apiCheckSucceeded && data.newStatus !== "UNKNOWN") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["newStatus"],
+        message:
+          "Failed API checks must record stock status as UNKNOWN rather than assuming OUT_OF_STOCK.",
+      });
+    }
+  });
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(1).max(120).nullable().optional(),
+  avatarUrl: safeExternalUrlSchema.nullable().optional(),
+  phoneE164: e164PhoneSchema.nullable().optional(),
+});
+
+export const updateUserPreferencesSchema = z.object({
+  preferredCurrency: currencyCodeSchema.default("INR"),
+  preferredDepartments: z.array(departmentSchema).max(4).default([]),
+  preferredSizes: z.record(z.string(), z.string().max(24)).default({}),
+  maxBudgetMinor: z.number().int().positive().nullable().optional(),
+});
+
+export const updateNotificationPreferencesSchema = z.object({
+  emailAlertsEnabled: z.boolean(),
+  smsAlertsEnabled: z.boolean(),
+  weeklyDigestEnabled: z.boolean(),
+  minDiscountPercent: z.number().int().min(1).max(95),
+  quietHoursStart: z.number().int().min(0).max(23).nullable().optional(),
+  quietHoursEnd: z.number().int().min(0).max(23).nullable().optional(),
+});
+
+export const saveProductSchema = z.object({
+  productId: uuidSchema,
+  offerId: uuidSchema.nullable().optional(),
+  targetPrice: numericPriceSchema.nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+export const upsertMarketplaceSchema = z.object({
+  id: uuidSchema.optional(),
+  code: slugSchema,
+  name: z.string().trim().min(1).max(120),
+  baseUrl: safeExternalUrlSchema,
+  affiliateProgramName: z.string().trim().max(160).nullable().optional(),
+  isActive: z.boolean().default(true),
+  syncEnabled: z.boolean().default(false),
+});
+
+export const upsertHomepageSectionSchema = z.object({
+  sectionKey: slugSchema,
+  displayOrder: z.number().int().min(0).max(100),
+  isEnabled: z.boolean(),
+  eyebrow: z.string().trim().max(120).nullable().optional(),
+  title: z.string().trim().min(1).max(180),
+  subtitle: z.string().trim().max(400).nullable().optional(),
+  ctaLabel: z.string().trim().max(80).nullable().optional(),
+  ctaHref: z.string().trim().max(200).nullable().optional(),
+  maxItems: z.number().int().min(1).max(24).default(4),
+});
+
+export const upsertBannerSchema = z.object({
+  id: uuidSchema.optional(),
+  slug: slugSchema,
+  title: z.string().trim().min(1).max(180),
+  subtitle: z.string().trim().max(400).nullable().optional(),
+  ctaLabel: z.string().trim().max(80).nullable().optional(),
+  ctaHref: z.string().trim().max(200).nullable().optional(),
+  storageBucket: z.string().trim().max(100).nullable().optional(),
+  storagePath: z.string().trim().max(300).nullable().optional(),
+  placement: z.enum(["HERO", "DEPARTMENT", "PROMO"]).default("HERO"),
+  publishingStatus: publishingStatusSchema.default("DRAFT"),
+  sortOrder: z.number().int().min(0).max(1000).default(0),
+});
+
+export const createAdminAuditLogSchema = z.object({
+  actorUserId: uuidSchema.nullable().optional(),
+  action: z.string().trim().min(1).max(120),
+  entityType: z.string().trim().min(1).max(120),
+  entityId: z.string().trim().max(160).nullable().optional(),
+  payload: z.record(z.string(), z.unknown()).default({}),
+});
+
+export type UpsertCategoryInput = z.infer<typeof upsertCategorySchema>;
+export type UpsertBrandInput = z.infer<typeof upsertBrandSchema>;
+export type UpsertProductInput = z.infer<typeof upsertProductSchema>;
+export type UpsertProductOfferInput = z.infer<typeof upsertProductOfferSchema>;
+export type RecordPriceObservationInput = z.infer<typeof recordPriceObservationSchema>;
+export type RecordStockObservationInput = z.infer<typeof recordStockObservationSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type UpdateUserPreferencesInput = z.infer<typeof updateUserPreferencesSchema>;
+export type UpdateNotificationPreferencesInput = z.infer<
+  typeof updateNotificationPreferencesSchema
+>;
+export type SaveProductInput = z.infer<typeof saveProductSchema>;
+export type UpsertMarketplaceInput = z.infer<typeof upsertMarketplaceSchema>;
+export type UpsertHomepageSectionInput = z.infer<typeof upsertHomepageSectionSchema>;
+export type UpsertBannerInput = z.infer<typeof upsertBannerSchema>;
+export type CreateAdminAuditLogInput = z.infer<typeof createAdminAuditLogSchema>;

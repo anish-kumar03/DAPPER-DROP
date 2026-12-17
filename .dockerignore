@@ -21,6 +21,7 @@ test-results
 # Documentation, editor files, and test suites
 docs
 tests
+supabase
 README.md
 AGENTS.md
 vitest.config.mts

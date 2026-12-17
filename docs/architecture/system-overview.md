@@ -2,7 +2,7 @@
 
 ## Purpose
 
-**Dapper Drop** (`https://dapperdrop.online` — _Style Drops. Smarter Finds._) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, Grooming, and Verified Deal Discovery. Phase 01 established the strict TypeScript, validation, Docker, and CI foundation; Phase 02 establishes the complete branded frontend, design token system, mega-menu navigation, reusable commerce UI primitives, and responsive user-facing routes.
+**Dapper Drop** (`https://dapperdrop.online` — _Style Drops. Smarter Finds._) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, Grooming, and Verified Deal Discovery. Phase 01 established the strict TypeScript, validation, Docker, and CI foundation; Phase 02 establishes the complete branded frontend, design token system, mega-menu navigation, reusable commerce UI primitives, and responsive user-facing routes; Phase 03 implements the production-grade Supabase PostgreSQL schema, Row-Level Security (RLS), Storage buckets, Edge Function runtime, and Zod-validated server-only repository layer.
 
 ## Architectural Layers
 
@@ -28,14 +28,21 @@ Next.js 16 App Router (Server Components, Cache Components PPR, Route Handlers)
         │      ├── Structured secret-redacting logger (`logger.service.ts`)
         │      └── Health & capability reporter (`health.service.ts`)
         │
+        ├──▶ Server-Only Repositories (`src/repositories/*`)
+        │      ├── Domain repositories (`product`, `category`, `brand`, `offer`, `user`, `admin`, `marketplace`)
+        │      ├── Zod write-boundary validation (`src/lib/validation/database.schema.ts`)
+        │      └── Numeric-safe integer minor-unit pricing (`src/services/offer-pricing.service.ts`)
+        │
         ├──▶ Marketplace Providers (`src/providers/marketplace/*`)
         │      ├── Unified `MarketplaceProvider` interface
         │      └── Official partner adapters (`FlipkartAffiliateProvider`)
         │
-        └──▶ Data & Configuration Boundaries (`src/lib/db/*`, `src/config/*`)
+        └──▶ Data, Storage & Configuration Boundaries (`src/lib/db/*`, `supabase/*`, `src/config/*`)
                ├── Zod environment validation (`env.schema.ts`)
+               ├── Generated PostgreSQL types (`src/lib/db/types.ts`)
                ├── Supabase SSR & browser clients (`@supabase/ssr`)
-               └── Privileged server-only admin client (`supabase-admin.ts`)
+               ├── Privileged server-only admin client (`supabase-admin.ts`)
+               └── PostgreSQL migrations, RLS policies, Storage buckets & Edge Functions (`supabase/*`)
 ```
 
 ## Core Design Principles

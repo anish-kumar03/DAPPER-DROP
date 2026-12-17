@@ -1,0 +1,51 @@
+# Dapper Drop — Entity Relationship Diagram (ERD)
+
+This ERD covers all 31 normalized PostgreSQL tables across Identity, Catalogue, Marketplace, Pricing History, User Activity, Administration, and Content.
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PROFILES : "1:1 onboarding"
+    AUTH_USERS ||--o{ USER_ROLES : "RBAC grants"
+    AUTH_USERS ||--|| USER_PREFERENCES : "1:1 preferences"
+    AUTH_USERS ||--|| USER_NOTIFICATION_PREFERENCES : "1:1 alert prefs"
+    AUTH_USERS ||--o{ SAVED_PRODUCTS : "bookmarks"
+    AUTH_USERS ||--o{ RECENTLY_VIEWED : "views"
+    AUTH_USERS ||--o{ SEARCH_HISTORY : "searches"
+    AUTH_USERS ||--o{ NOTIFICATIONS : "receives"
+
+    CATEGORIES ||--o{ CATEGORIES : "parent hierarchy"
+    BRANDS ||--o{ PRODUCTS : "produces"
+    CATEGORIES ||--o{ PRODUCTS : "primary category"
+    PRODUCTS ||--o{ PRODUCT_VARIANTS : "variants"
+    PRODUCTS ||--o{ PRODUCT_IMAGES : "images"
+    PRODUCTS ||--o{ PRODUCT_TAGS : "tags"
+    PRODUCTS ||--o{ PRODUCT_CATEGORIES : "multi-category"
+    CATEGORIES ||--o{ PRODUCT_CATEGORIES : "mapped"
+
+    MARKETPLACES ||--o{ EXTERNAL_PRODUCT_IDENTIFIERS : "tracks"
+    PRODUCTS ||--o{ EXTERNAL_PRODUCT_IDENTIFIERS : "linked"
+    MARKETPLACES ||--o{ MARKETPLACE_CATEGORIES : "feeds"
+    CATEGORIES ||--o{ MARKETPLACE_CATEGORIES : "maps to"
+
+    PRODUCTS ||--o{ PRODUCT_OFFERS : "retailer offers"
+    MARKETPLACES ||--o{ PRODUCT_OFFERS : "hosts"
+
+    PRODUCT_OFFERS ||--o{ PRICE_HISTORY : "append-only"
+    PRODUCT_OFFERS ||--o{ STOCK_HISTORY : "append-only"
+    PRODUCT_OFFERS ||--o{ DEAL_EVENTS : "emits"
+
+    PRODUCTS ||--o{ SAVED_PRODUCTS : "saved"
+    PRODUCTS ||--o{ OUTBOUND_CLICKS : "attributed"
+    PRODUCT_OFFERS ||--o{ OUTBOUND_CLICKS : "target offer"
+
+    ARTICLE_CATEGORIES ||--o{ ARTICLES : "groups"
+```
+
+## Storage Buckets
+
+| Bucket                | Public Read | Write / Delete              | Size Limit | Allowed MIME Types                                    |
+| --------------------- | ----------- | --------------------------- | ---------- | ----------------------------------------------------- |
+| `product-uploads`     | Yes         | Admin / `service_role` only | 5 MB       | `image/jpeg`, `image/png`, `image/webp`, `image/avif` |
+| `brand-assets`        | Yes         | Admin / `service_role` only | 2 MB       | `image/svg+xml`, `image/png`, `image/webp`            |
+| `promotional-banners` | Yes         | Admin / `service_role` only | 5 MB       | `image/jpeg`, `image/png`, `image/webp`               |
+| `editorial-media`     | Yes         | Admin / `service_role` only | 5 MB       | `image/jpeg`, `image/png`, `image/webp`               |

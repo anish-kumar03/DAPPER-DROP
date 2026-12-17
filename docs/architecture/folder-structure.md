@@ -9,12 +9,18 @@
 │   └── dependabot.yml             # Weekly npm, Docker, and Actions updates targeting develop
 ├── docs/
 │   ├── architecture/              # Design system, overview, tech decisions, and directory layout
+│   ├── database/                  # ERD, data dictionary, and migration/rollback guides
 │   ├── deployment/                # Local development and Docker container guides
 │   ├── security/                  # Security baseline controls and threat boundaries
 │   └── PROJECT-ROADMAP.md         # 12-phase engineering roadmap and completion tracking
 ├── public/
 │   ├── brand/                     # Original SVG logo & monogram mark assets
 │   └── campaigns/                 # AI-generated editorial campaign banners (separate from product photos)
+├── supabase/
+│   ├── functions/health-check/    # Supabase Edge Function runtime foundation
+│   ├── migrations/                # Version-controlled PostgreSQL schema, RLS, FTS, and storage migrations
+│   ├── config.jsonc               # Local Supabase CLI stack configuration
+│   └── seed.sql                   # Deterministic local development seed script
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Account overview route & loading skeleton
@@ -54,10 +60,12 @@
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/
 │   │   └── marketplace/           # MarketplaceProvider contract, Flipkart adapter, and registry
-│   ├── services/                  # Server-only orchestration (health, secret-redacting logger)
+│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, admin, marketplace)
+│   ├── services/                  # Server-only orchestration (health, offer pricing logic, secret-redacting logger)
 │   ├── types/                     # Shared API response and domain contracts
 │   └── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
 ├── tests/
+│   ├── db/                        # Live Supabase PostgreSQL RLS, constraints & storage tests
 │   ├── e2e/                       # Playwright route, workflow, and multi-viewport overflow suites
 │   ├── integration/               # Route handler and provider boundary integration tests
 │   ├── unit/                      # Unit tests for env validation, catalog query, discount math, logs, components

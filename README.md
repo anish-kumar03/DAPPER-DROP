@@ -97,6 +97,10 @@ npm test               # Run Vitest unit & integration suites
 npm run test:watch     # Run Vitest in interactive watch mode
 npm run test:e2e       # Run Playwright E2E tests
 npm run test:e2e:ui    # Open Playwright interactive UI runner
+npm run db:start       # Start local Supabase stack (PostgreSQL 17, Auth, Storage)
+npm run db:reset       # Reset local database with migrations and seed data
+npm run db:lint        # Lint PostgreSQL schemas
+npm run test:db        # Run live Supabase RLS & constraint tests
 npm run build          # Create production Next.js standalone build
 ```
 
@@ -110,6 +114,9 @@ npm run build          # Create production Next.js standalone build
 - [Permanent Engineering Rules (`AGENTS.md`)](AGENTS.md)
 - [12-Phase Project Roadmap](docs/PROJECT-ROADMAP.md)
 - [Design System & Brand Tokens](docs/architecture/design-system.md)
+- [Database ERD](docs/database/erd.md)
+- [Database Data Dictionary](docs/database/data-dictionary.md)
+- [Migrations & Rollback Runbook](docs/database/migrations-and-rollback.md)
 - [System Overview](docs/architecture/system-overview.md)
 - [Technology Decisions](docs/architecture/technology-decisions.md)
 - [Folder Structure](docs/architecture/folder-structure.md)

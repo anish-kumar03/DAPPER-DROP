@@ -1,0 +1,9 @@
+import "server-only";
+
+export * as adminRepository from "@/repositories/admin.repository";
+export * as brandRepository from "@/repositories/brand.repository";
+export * as categoryRepository from "@/repositories/category.repository";
+export * as marketplaceRepository from "@/repositories/marketplace.repository";
+export * as offerRepository from "@/repositories/offer.repository";
+export * as productRepository from "@/repositories/product.repository";
+export * as userRepository from "@/repositories/user.repository";
