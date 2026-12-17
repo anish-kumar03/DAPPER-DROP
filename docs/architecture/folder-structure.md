@@ -11,6 +11,7 @@
 │   ├── architecture/              # Design system, overview, tech decisions, and directory layout
 │   ├── database/                  # ERD, data dictionary, and migration/rollback guides
 │   ├── deployment/                # Local development and Docker container guides
+│   ├── integrations/              # Flipkart Affiliate API registration, endpoints, and mapping guide
 │   ├── security/                  # Security baseline, SMTP/SMS/DLT auth architecture & threat boundaries
 │   └── PROJECT-ROADMAP.md         # 12-phase engineering roadmap and completion tracking
 ├── public/
@@ -25,9 +26,10 @@
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
-│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, analytics, audit-logs, users)
+│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, integrations, analytics, audit-logs, users)
 │   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations & RBAC `/api/admin/*` endpoints
 │   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
+│   │   ├── go/[offerId]/          # Validated click-tracking outbound affiliate redirect handler
 │   │   ├── brands/                # Brand directory route
 │   │   ├── compare/               # Side-by-side product comparison workspace
 │   │   ├── deals/                 # Filterable deals discovery route
@@ -65,9 +67,9 @@
 │   │   ├── utils.ts               # shadcn cn utility re-export
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/
-│   │   └── marketplace/           # MarketplaceProvider contract, Flipkart adapter, and registry
+│   │   └── marketplace/           # MarketplaceProvider contract, FlipkartAffiliateProvider, Zod API schemas, MockDevMarketplaceProvider & registry
 │   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, role, admin, marketplace)
-│   ├── services/                  # Server-only orchestration (admin-cms, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
+│   ├── services/                  # Server-only orchestration (admin-cms, marketplace-sync, outbound-redirect, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
 │   ├── types/                     # Shared API response and domain contracts
 │   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
 │   └── proxy.ts                   # Next.js 16 session refresh and private-route fail-closed proxy

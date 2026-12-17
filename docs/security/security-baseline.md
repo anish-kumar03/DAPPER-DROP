@@ -39,3 +39,8 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 - **Fail-Closed `/admin/*` & `/api/admin/*` Boundaries**: Every administrative page and route verifies authenticated `ADMIN` or `SUPER_ADMIN` roles on the server (`requireAdminPageContext`, `requireAdminApiContext`) in addition to PostgreSQL RLS and RPC role assertions (`public.get_admin_dashboard_metrics()`).
 - **Validated Media Uploads (`media-upload.service.ts`)**: All Storage uploads verify binary magic headers (JPEG, PNG, WebP, AVIF) or strip active scripts/event handlers from `brand-assets` SVGs, sanitize paths, enforce per-bucket size limits, and prohibit `CAMPAIGN_ART` from entering `product-uploads`.
 - **Immutable Audit Trail & PII Minimization**: Administrative writes, rejected duplicates, media uploads, and role changes emit `admin_audit_logs` records with safe metadata. The `/admin/users` directory exposes only masked email/phone hints (`maskEmail`, `maskPhoneE164`) and blocks moderation against `SUPER_ADMIN` accounts by non-super-admins.
+
+## 7. Affiliate Redirect & Feed Controls
+
+- **Open Redirect Prevention (`/go/[offerId]`)**: Never redirects from query-string URLs. Resolves approved offers from PostgreSQL and enforces exact host/subdomain matching against `marketplaces.allowed_redirect_hosts`, blocking expired, inactive, draft, or `is_demo` mock records cleanly (`404`/`410`/`400`).
+- **Affiliate Credential Isolation**: `FLIPKART_AFFILIATE_ID` and `FLIPKART_AFFILIATE_TOKEN` are sent solely in upstream HTTPS request headers from `FlipkartAffiliateProvider` and are omitted from `/api/admin/integrations`, `/admin/integrations`, client props, and error payloads.

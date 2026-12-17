@@ -69,13 +69,14 @@ ON CONFLICT (slug) DO UPDATE SET
 -- ============================================================================
 -- 3. MARKETPLACES & MARKETPLACE CATEGORIES
 -- ============================================================================
-INSERT INTO public.marketplaces (id, code, name, base_url, affiliate_program_name, is_active, sync_enabled)
+INSERT INTO public.marketplaces (id, code, name, base_url, affiliate_program_name, allowed_redirect_hosts, is_active, sync_enabled)
 VALUES
-  ('30000000-0000-4000-8000-000000000001', 'flipkart', 'Flipkart', 'https://www.flipkart.com', 'Flipkart Affiliate API', true, false),
-  ('30000000-0000-4000-8000-000000000002', 'dapper-drop-manual', 'Dapper Drop Direct / Curated', 'https://dapperdrop.online', 'Direct & Manual Curation', true, false)
+  ('30000000-0000-4000-8000-000000000001', 'flipkart', 'Flipkart', 'https://www.flipkart.com', 'Flipkart Affiliate API', ARRAY['flipkart.com', 'www.flipkart.com', 'dl.flipkart.com', 'fkrt.it'], true, false),
+  ('30000000-0000-4000-8000-000000000002', 'dapper-drop-manual', 'Dapper Drop Direct / Curated', 'https://dapperdrop.online', 'Direct & Manual Curation', ARRAY['dapperdrop.online', 'www.dapperdrop.online'], true, false)
 ON CONFLICT (code) DO UPDATE SET
   name = EXCLUDED.name,
-  base_url = EXCLUDED.base_url;
+  base_url = EXCLUDED.base_url,
+  allowed_redirect_hosts = EXCLUDED.allowed_redirect_hosts;
 
 INSERT INTO public.marketplace_categories (marketplace_id, external_category_id, external_category_name, category_id)
 VALUES

@@ -304,8 +304,8 @@ async function AdminOverviewContent() {
               </div>
             ) : (
               <p className="mt-1 text-xs text-muted-foreground">
-                No automated affiliate sync runs recorded yet. Scheduled Flipkart API
-                sync pipelines connect in Phase 06.
+                No affiliate feed sync runs executed yet. Configure credentials or run a
+                sync from Affiliate Integration Settings.
               </p>
             )}
           </div>
@@ -332,6 +332,17 @@ async function AdminOverviewContent() {
           ) : null}
 
           <div className="mt-4 flex flex-col gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full justify-between"
+            >
+              <Link href="/admin/integrations">
+                <span>Affiliate Integration Settings</span>
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
             <Button
               asChild
               variant="outline"

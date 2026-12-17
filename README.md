@@ -120,6 +120,7 @@ npm run build          # Create production Next.js standalone build
 - [Database Data Dictionary](docs/database/data-dictionary.md)
 - [Migrations & Rollback Runbook](docs/database/migrations-and-rollback.md)
 - [System Overview](docs/architecture/system-overview.md)
+- [Flipkart Affiliate Integration Guide](docs/integrations/flipkart-affiliate.md)
 - [Authentication, SMTP, SMS & DLT Guide](docs/security/auth-smtp-sms.md)
 - [Technology Decisions](docs/architecture/technology-decisions.md)
 - [Folder Structure](docs/architecture/folder-structure.md)

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Tables } from "@/lib/db/types";
+import type { Enums, Tables } from "@/lib/db/types";
 import {
   recordPriceObservationSchema,
   recordStockObservationSchema,
@@ -20,6 +20,26 @@ import {
 export type ProductOfferRow = Tables<"product_offers">;
 export type PriceHistoryRow = Tables<"price_history">;
 export type StockHistoryRow = Tables<"stock_history">;
+export type DealEventRow = Tables<"deal_events">;
+export type OutboundClickRow = Tables<"outbound_clicks">;
+
+export interface OutboundOfferJoin extends ProductOfferRow {
+  product: {
+    id: string;
+    slug: string;
+    title: string;
+    publishing_status: Enums<"publishing_status">;
+    is_demo: boolean;
+  } | null;
+  marketplace: {
+    id: string;
+    code: string;
+    name: string;
+    base_url: string;
+    is_active: boolean;
+    allowed_redirect_hosts: string[];
+  } | null;
+}
 
 export async function listActiveOffersForProduct(
   client: AppSupabaseClient,
@@ -32,12 +52,55 @@ export async function listActiveOffersForProduct(
     .eq("product_id", validProductId)
     .eq("is_active", true)
     .eq("sync_status", "ACTIVE")
+    .eq("is_demo", false)
     .order("selling_price", { ascending: true });
 
   if (error) {
     throw mapDatabaseError(error, "listActiveOffersForProduct");
   }
   return data ?? [];
+}
+
+export async function getOfferByMarketplaceExternalId(
+  client: AppSupabaseClient,
+  marketplaceId: string,
+  externalProductId: string,
+): Promise<ProductOfferRow | null> {
+  const validMarketplaceId = parseWithSchema(uuidSchema, marketplaceId);
+  const { data, error } = await client
+    .from("product_offers")
+    .select("*")
+    .eq("marketplace_id", validMarketplaceId)
+    .eq("external_product_id", externalProductId)
+    .maybeSingle();
+
+  if (error) {
+    throw mapDatabaseError(error, "getOfferByMarketplaceExternalId");
+  }
+  return data;
+}
+
+export async function getOfferForOutboundRedirect(
+  client: AppSupabaseClient,
+  offerId: string,
+): Promise<OutboundOfferJoin | null> {
+  const validId = parseWithSchema(uuidSchema, offerId);
+  const { data, error } = await client
+    .from("product_offers")
+    .select(
+      `
+      *,
+      product:products(id, slug, title, publishing_status, is_demo),
+      marketplace:marketplaces(id, code, name, base_url, is_active, allowed_redirect_hosts)
+    `,
+    )
+    .eq("id", validId)
+    .maybeSingle();
+
+  if (error) {
+    throw mapDatabaseError(error, "getOfferForOutboundRedirect");
+  }
+  return data;
 }
 
 export async function upsertOffer(
@@ -70,6 +133,8 @@ export async function upsertOffer(
         data_source: input.dataSource,
         sync_status: input.syncStatus,
         is_active: input.isActive,
+        seller_name: input.sellerName ?? null,
+        is_demo: input.isDemo,
       },
       { onConflict: "marketplace_id,external_product_id" },
     )
@@ -133,4 +198,60 @@ export async function recordStockObservation(
     .single();
 
   return unwrapData(data, error, "recordStockObservation");
+}
+
+export async function recordDealEvent(
+  client: AppSupabaseClient,
+  params: {
+    offerId: string;
+    productId: string;
+    marketplaceId: string;
+    eventType: "PRICE_DROP" | "HISTORICAL_LOW" | "BACK_IN_STOCK" | "DEAL_EXPIRING";
+    previousPrice?: number | null;
+    newPrice: number;
+    discountPercent: number;
+  },
+): Promise<DealEventRow> {
+  const { data, error } = await client
+    .from("deal_events")
+    .insert({
+      offer_id: parseWithSchema(uuidSchema, params.offerId),
+      product_id: parseWithSchema(uuidSchema, params.productId),
+      marketplace_id: parseWithSchema(uuidSchema, params.marketplaceId),
+      event_type: params.eventType,
+      previous_price: params.previousPrice ?? null,
+      new_price: params.newPrice,
+      discount_percent: Math.min(Math.max(Math.round(params.discountPercent), 0), 100),
+    })
+    .select("*")
+    .single();
+
+  return unwrapData(data, error, "recordDealEvent");
+}
+
+export async function recordOutboundClick(
+  client: AppSupabaseClient,
+  params: {
+    userId?: string | null;
+    productId: string;
+    offerId: string;
+    marketplaceId: string;
+    sessionHash?: string | null;
+    referrerPath?: string | null;
+  },
+): Promise<OutboundClickRow> {
+  const { data, error } = await client
+    .from("outbound_clicks")
+    .insert({
+      user_id: params.userId ? parseWithSchema(uuidSchema, params.userId) : null,
+      product_id: parseWithSchema(uuidSchema, params.productId),
+      offer_id: parseWithSchema(uuidSchema, params.offerId),
+      marketplace_id: parseWithSchema(uuidSchema, params.marketplaceId),
+      session_hash: params.sessionHash ?? null,
+      referrer_path: params.referrerPath?.slice(0, 240) ?? null,
+    })
+    .select("*")
+    .single();
+
+  return unwrapData(data, error, "recordOutboundClick");
 }

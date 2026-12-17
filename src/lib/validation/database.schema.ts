@@ -84,6 +84,7 @@ export const upsertProductSchema = z.object({
     .nullable()
     .optional(),
   ownedInventoryQuantity: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  isDemo: z.boolean().default(false),
 });
 
 export const upsertProductOfferSchema = z
@@ -104,6 +105,8 @@ export const upsertProductOfferSchema = z
     dataSource: offerDataSourceSchema.default("API_FEED"),
     syncStatus: offerSyncStatusSchema.default("ACTIVE"),
     isActive: z.boolean().default(true),
+    sellerName: z.string().trim().max(160).nullable().optional(),
+    isDemo: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
     if (data.mrp !== undefined && data.mrp !== null && data.mrp < data.sellingPrice) {
@@ -183,6 +186,7 @@ export const upsertMarketplaceSchema = z.object({
   name: z.string().trim().min(1).max(120),
   baseUrl: safeExternalUrlSchema,
   affiliateProgramName: z.string().trim().max(160).nullable().optional(),
+  allowedRedirectHosts: z.array(z.string().trim().min(1).max(255)).default([]),
   isActive: z.boolean().default(true),
   syncEnabled: z.boolean().default(false),
 });
@@ -256,8 +260,8 @@ export const createAdminAuditLogSchema = z.object({
 
 export type UpsertCategoryInput = z.infer<typeof upsertCategorySchema>;
 export type UpsertBrandInput = z.infer<typeof upsertBrandSchema>;
-export type UpsertProductInput = z.infer<typeof upsertProductSchema>;
-export type UpsertProductOfferInput = z.infer<typeof upsertProductOfferSchema>;
+export type UpsertProductInput = z.input<typeof upsertProductSchema>;
+export type UpsertProductOfferInput = z.input<typeof upsertProductOfferSchema>;
 export type RecordPriceObservationInput = z.infer<typeof recordPriceObservationSchema>;
 export type RecordStockObservationInput = z.infer<typeof recordStockObservationSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
@@ -266,7 +270,7 @@ export type UpdateNotificationPreferencesInput = z.infer<
   typeof updateNotificationPreferencesSchema
 >;
 export type SaveProductInput = z.infer<typeof saveProductSchema>;
-export type UpsertMarketplaceInput = z.infer<typeof upsertMarketplaceSchema>;
+export type UpsertMarketplaceInput = z.input<typeof upsertMarketplaceSchema>;
 export type UpsertHomepageSectionInput = z.infer<typeof upsertHomepageSectionSchema>;
 export type UpsertBannerInput = z.infer<typeof upsertBannerSchema>;
 export type CreateAdminAuditLogInput = z.input<typeof createAdminAuditLogSchema>;

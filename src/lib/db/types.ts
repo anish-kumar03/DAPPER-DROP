@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -616,6 +616,7 @@ export type Database = {
       marketplaces: {
         Row: {
           affiliate_program_name: string | null;
+          allowed_redirect_hosts: string[];
           base_url: string;
           code: string;
           created_at: string;
@@ -628,6 +629,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           affiliate_program_name?: string | null;
+          allowed_redirect_hosts?: string[];
           base_url: string;
           code: string;
           created_at?: string;
@@ -639,6 +641,7 @@ export type Database = {
         };
         Update: {
           affiliate_program_name?: string | null;
+          allowed_redirect_hosts?: string[];
           base_url?: string;
           code?: string;
           created_at?: string;
@@ -947,11 +950,13 @@ export type Database = {
           external_product_id: string;
           id: string;
           is_active: boolean;
+          is_demo: boolean;
           last_checked_at: string | null;
           marketplace_id: string;
           mrp: number | null;
           offer_expiry: string | null;
           product_id: string;
+          seller_name: string | null;
           selling_price: number;
           source_last_updated_at: string | null;
           source_product_url: string;
@@ -969,11 +974,13 @@ export type Database = {
           external_product_id: string;
           id?: string;
           is_active?: boolean;
+          is_demo?: boolean;
           last_checked_at?: string | null;
           marketplace_id: string;
           mrp?: number | null;
           offer_expiry?: string | null;
           product_id: string;
+          seller_name?: string | null;
           selling_price: number;
           source_last_updated_at?: string | null;
           source_product_url: string;
@@ -990,11 +997,13 @@ export type Database = {
           external_product_id?: string;
           id?: string;
           is_active?: boolean;
+          is_demo?: boolean;
           last_checked_at?: string | null;
           marketplace_id?: string;
           mrp?: number | null;
           offer_expiry?: string | null;
           product_id?: string;
+          seller_name?: string | null;
           selling_price?: number;
           source_last_updated_at?: string | null;
           source_product_url?: string;
@@ -1146,6 +1155,7 @@ export type Database = {
           featured_status: Database["public"]["Enums"]["featured_status"];
           id: string;
           internal_sku: string | null;
+          is_demo: boolean;
           owned_inventory_quantity: number | null;
           ownership_owner: string | null;
           product_type: Database["public"]["Enums"]["product_type"];
@@ -1166,6 +1176,7 @@ export type Database = {
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
           internal_sku?: string | null;
+          is_demo?: boolean;
           owned_inventory_quantity?: number | null;
           ownership_owner?: string | null;
           product_type?: Database["public"]["Enums"]["product_type"];
@@ -1185,6 +1196,7 @@ export type Database = {
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
           internal_sku?: string | null;
+          is_demo?: boolean;
           owned_inventory_quantity?: number | null;
           ownership_owner?: string | null;
           product_type?: Database["public"]["Enums"]["product_type"];
@@ -1434,10 +1446,14 @@ export type Database = {
           id: string;
           job_name: string;
           marketplace_id: string | null;
+          metadata: NonNullable<Json>;
+          records_created: number;
           records_processed: number;
+          records_rejected: number;
           records_updated: number;
           started_at: string;
           status: string;
+          sync_type: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1446,10 +1462,14 @@ export type Database = {
           id?: string;
           job_name: string;
           marketplace_id?: string | null;
+          metadata?: NonNullable<Json>;
+          records_created?: number;
           records_processed?: number;
+          records_rejected?: number;
           records_updated?: number;
           started_at?: string;
           status: string;
+          sync_type?: string;
         };
         Update: {
           error_summary?: string | null;
@@ -1457,10 +1477,14 @@ export type Database = {
           id?: string;
           job_name?: string;
           marketplace_id?: string | null;
+          metadata?: NonNullable<Json>;
+          records_created?: number;
           records_processed?: number;
+          records_rejected?: number;
           records_updated?: number;
           started_at?: string;
           status?: string;
+          sync_type?: string;
         };
         Relationships: [
           {

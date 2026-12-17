@@ -10,9 +10,9 @@
 | Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System               | Complete     |
 | Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations          | Complete     |
 | Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account      | Complete     |
-| **Phase 05** | **Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs)** | **Complete** |
-| Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync)     | Planned      |
-| Phase 07     | User Saved Drops Sync, Comparison Persistence & Preferences                        | Planned      |
+| Phase 05     | Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs)     | Complete     |
+| **Phase 06** | **Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync)** | **Complete** |
+| Phase 07     | Live Catalog Search, Deal Verification Engine & Price History Tracking             | Planned      |
 | Phase 08     | Automated Scheduled Sync Jobs (`CRON_SECRET` Protected Pipelines)                  | Planned      |
 | Phase 09     | Transactional Email (SMTP) & SMS Price-Drop Alert Delivery                         | Planned      |
 | Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                          | Planned      |
@@ -39,3 +39,12 @@
 - [x] Hardened **Supabase Storage Media Pipeline** (`media-upload.service.ts` + `POST /api/admin/media/upload`) verifying magic bytes and stripping active XSS vectors in SVG uploads while separating `CAMPAIGN_ART` from `product-uploads`
 - [x] Live DB **Admin Analytics** tables/charts over real recorded PostgreSQL events (`views`, `saves`, `outbound_clicks`), immutable **Audit Trail Inspector**, and PII-minimized **User Directory & Moderation**
 - [x] Unit (`tests/unit/admin-cms.test.ts`), RBAC route integration (`tests/integration/admin-cms-routes.test.ts`), live Supabase CMS & RLS (`tests/db/supabase-admin-cms.test.ts`), and Playwright E2E boundary tests (`tests/e2e/admin-cms.spec.ts`)
+
+## Phase 06 Deliverables Checklist
+
+- [x] PostgreSQL migration `20261217000800_marketplace_sync_and_outbound_tracking.sql` adding `marketplaces.allowed_redirect_hosts`, `products.is_demo`, `product_offers.seller_name`, `product_offers.is_demo`, and `sync_logs` (`sync_type`, `records_created`, `records_rejected`, `metadata`)
+- [x] Expanded `MarketplaceProvider` contract (`searchProducts`, `getProduct`, `getProductFeed`, `getDeltaFeed`, `getOffers`, `getProviderCategories`, `normalizeProduct`, `normalizeOffer`, `generateAffiliateUrl`) with [`FlipkartAffiliateProvider`](../src/providers/marketplace/flipkart-affiliate.provider.ts) implementing documented `v1.1.0` feeds/delta feeds, `v1.0` search & product lookup, and `v1` all-offers/DOTD endpoints
+- [x] Strict server-side credentials (`FLIPKART_AFFILIATE_ID`, `FLIPKART_AFFILIATE_TOKEN`), 20 req/sec pacing, `validTill`/HTTP 410 expiry recovery, non-duplicating `affid` URL mapping, separate `sellerName` preservation (`productRating: null`), and isolated [`MockDevMarketplaceProvider`](../src/providers/marketplace/mock-dev-marketplace.provider.ts) (`DEMO` only)
+- [x] Safe click-tracked outbound redirect route [`GET /go/[offerId]`](../src/app/go/%5BofferId%5D/route.ts) validating marketplace host allowlists, preventing open redirects, blocking expired/demo/unavailable offers (`410`/`404`/`400`), and recording anonymized `outbound_clicks`
+- [x] Synchronization service [`marketplace-sync.service.ts`](../src/services/marketplace-sync.service.ts) deduplicating external product IDs, preserving partial batches, emitting `PRICE_DROP` / `BACK_IN_STOCK` deal events, and powering `/admin/integrations` (`/api/admin/integrations`)
+- [x] Provider fixture unit tests (`tests/unit/flipkart-provider.test.ts`), redirect/sync route tests (`tests/integration/marketplace-redirect-and-sync.test.ts`), live Supabase sync & click tests (`tests/db/supabase-marketplace-sync.test.ts`), Playwright E2E checks (`tests/e2e/marketplace-integration.spec.ts`), and [Flipkart Affiliate API Integration Guide](integrations/flipkart-affiliate.md)

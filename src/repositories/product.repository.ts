@@ -47,6 +47,7 @@ export async function listPublishedProducts(
     .from("products")
     .select("*")
     .eq("publishing_status", "PUBLISHED")
+    .eq("is_demo", false)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
@@ -135,6 +136,7 @@ export async function upsertProduct(
     internal_sku: input.productType === "OWNED" ? (input.internalSku ?? null) : null,
     owned_inventory_quantity:
       input.productType === "OWNED" ? (input.ownedInventoryQuantity ?? null) : null,
+    is_demo: input.isDemo,
     ...(input.publishingStatus === "PUBLISHED"
       ? { published_at: nowIso, archived_at: null }
       : {}),
