@@ -1,0 +1,68 @@
+name: Security Baseline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+          cache: npm
+
+      - name: Install lockfile dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Run npm audit (high and critical)
+        run: npm audit --audit-level=high
+
+  secret-hygiene:
+    name: Repository Secret & Env Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify no forbidden env or private key files are tracked
+        run: |
+          set -euo pipefail
+          forbidden=$(git ls-files | grep -E '(^\.env($|\.)|\.(pem|key|p12)$)' | grep -v '^\.env\.example$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "Forbidden secret or env files are tracked in Git:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+      - name: Scan repository for leaked credentials
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --only-verified

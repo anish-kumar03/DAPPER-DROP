@@ -1,0 +1,34 @@
+# Security Baseline
+
+Dapper Drop enforces defense-in-depth from Phase 01 onward.
+
+## 1. Secret & Configuration Boundaries
+
+- **Client vs. Server Separation**: Server credentials (`SUPABASE_SERVICE_ROLE_KEY`, `FLIPKART_AFFILIATE_TOKEN`, `SMTP_PASS`, `SMS_API_SECRET`, `CRON_SECRET`) are strictly encapsulated behind `import "server-only"` in `src/config/env.server.ts`.
+- **No Secrets in Version Control**: `.gitignore` blocks `.env` and `.env.*` (except the documented `.env.example` template). `.dockerignore` blocks all `.env*` files from container build contexts.
+- **No Secrets in Logs**: `src/services/logger.service.ts` automatically masks fields matching sensitive key names (`token`, `secret`, `password`, `pass`, `api_key`, `service_role`, `authorization`, `cookie`).
+
+## 2. Input Validation & Error Safety
+
+- All environment configs, API inputs, and provider query parameters are parsed through Zod schemas (`src/lib/validation/`).
+- Errors extend `AppError` (`src/utils/errors.ts`) and are serialized through `toSafeErrorPayload()`, preventing internal configuration details, database errors, or stack traces from reaching responses.
+
+## 3. HTTP Security Headers
+
+`next.config.ts` disables `X-Powered-By` (`poweredByHeader: false`) and applies baseline headers across all routes:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation()`
+
+## 4. CI & Supply-Chain Controls
+
+- `.github/workflows/ci.yml` restricts `GITHUB_TOKEN` to `contents: read` and never injects production secrets into pull-request builds.
+- `.github/workflows/security.yml` runs `npm audit --audit-level=high`, enforces tracked-file `.env`/private-key checks, and executes TruffleHog credential scanning.
+- `.github/dependabot.yml` keeps npm, Docker, and GitHub Actions dependencies patched via automated PRs targeting `develop`.
+
+## 5. Data Sourcing & Privacy Policy
+
+- Marketplace data must come exclusively from authorized affiliate APIs (`src/providers/marketplace/`). Unapproved HTML scraping is strictly prohibited (`AGENTS.md`).
+- Database access uses Supabase SSR sessions with PostgreSQL RLS (`supabase-server.ts`); privileged service-role access (`supabase-admin.ts`) is isolated to trusted server workflows.

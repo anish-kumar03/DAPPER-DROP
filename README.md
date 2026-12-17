@@ -1,0 +1,117 @@
+# Dapper Drop
+
+**Dapper Drop** (`https://dapperdrop.online`) is a production-grade full-stack platform for **Men's Fashion, Everyday Essentials, Footwear, and Verified Deal Discovery**.
+
+## Technology Stack
+
+- **Framework**: Next.js 16 (App Router, `cacheComponents`, `standalone` output) & React 19
+- **Language**: TypeScript (strict mode)
+- **Runtime**: Node.js `24.x` (`npm`)
+- **UI & Styling**: Tailwind CSS v4, `shadcn/ui` (Radix UI), Lucide React
+- **Backend & Database**: Supabase (`@supabase/supabase-js`, `@supabase/ssr`)
+- **Validation**: Zod
+- **Testing**: Vitest, React Testing Library, Playwright
+- **Tooling**: ESLint, Prettier (`prettier-plugin-tailwindcss`)
+- **Containers & CI/CD**: Docker, Docker Compose, GitHub Actions, Dependabot
+
+## Prerequisites
+
+- Node.js `24.x` (see `.nvmrc`)
+- npm `10+`
+- Git
+- Docker Desktop / Docker Engine (for container builds and Compose execution)
+
+## Local Setup
+
+1. Clone the repository and check out the integration branch:
+
+```bash
+git clone https://github.com/anish-kumar03/DAPPER-DROP.git
+cd DAPPER-DROP
+git checkout develop
+```
+
+2. Install dependencies:
+
+```bash
+npm ci
+```
+
+3. Copy the environment template and fill in your local credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+4. Start the local development server:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` in your browser or inspect `http://localhost:3000/api/health`.
+
+## Docker Setup
+
+Build the multi-stage non-root production image:
+
+```bash
+docker build -t dapper-drop:local .
+```
+
+Or run locally via Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+For full container details and health-check configuration, see [Docker Deployment Guide](docs/deployment/docker.md).
+
+## Environment Variables
+
+All environment variables are documented in [`.env.example`](.env.example) and validated via Zod in [`src/lib/validation/env.schema.ts`](src/lib/validation/env.schema.ts).
+
+| Variable                                                                                               | Scope       | Purpose                                                                     |
+| ------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                                                                 | Public      | Canonical site URL (`http://localhost:3000` or `https://dapperdrop.online`) |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                                             | Public      | Supabase project URL                                                        |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                                                        | Public      | Supabase anonymous public key                                               |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID`                                                                       | Public      | Optional Google Analytics 4 measurement ID (`G-XXXXXXXXXX`)                 |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                            | Server-only | Privileged Supabase service-role key (never expose to client)               |
+| `FLIPKART_AFFILIATE_ID`                                                                                | Server-only | Official Flipkart Affiliate tracking ID                                     |
+| `FLIPKART_AFFILIATE_TOKEN`                                                                             | Server-only | Official Flipkart Affiliate API token                                       |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Server-only | Transactional email transport settings                                      |
+| `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_API_SECRET`, `SMS_SENDER_ID`                                       | Server-only | SMS alert provider configuration (`disabled`, `twilio`, `msg91`, `aws-sns`) |
+| `CRON_SECRET`                                                                                          | Server-only | Minimum 32-char secret protecting scheduled sync jobs                       |
+
+> Never commit `.env.local` or real credentials to Git.
+
+## Testing & Quality Commands
+
+```bash
+npm run lint           # Run ESLint across the repository
+npm run format         # Format files with Prettier
+npm run format:check   # Verify Prettier formatting without writing
+npm run typecheck      # Run TypeScript strict compiler checks
+npm test               # Run Vitest unit & integration suites
+npm run test:watch     # Run Vitest in interactive watch mode
+npm run test:e2e       # Run Playwright E2E tests
+npm run test:e2e:ui    # Open Playwright interactive UI runner
+npm run build          # Create production Next.js standalone build
+```
+
+## Git Workflow
+
+- `main`: Production branch. Never push unfinished development work directly to `main`.
+- `develop`: Active integration branch where all 12 development phases are committed and verified before release promotion to `main`.
+
+## Documentation
+
+- [Permanent Engineering Rules (`AGENTS.md`)](AGENTS.md)
+- [12-Phase Project Roadmap](docs/PROJECT-ROADMAP.md)
+- [System Overview](docs/architecture/system-overview.md)
+- [Technology Decisions](docs/architecture/technology-decisions.md)
+- [Folder Structure](docs/architecture/folder-structure.md)
+- [Local Development Guide](docs/deployment/local-development.md)
+- [Docker Guide](docs/deployment/docker.md)
+- [Security Baseline](docs/security/security-baseline.md)

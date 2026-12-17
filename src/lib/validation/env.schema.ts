@@ -1,0 +1,114 @@
+import { z } from "zod";
+
+const nonEmptyTrimmed = z.string().trim().min(1);
+
+const optionalNonEmpty = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
+
+const optionalUrl = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().url().optional(),
+);
+
+const optionalEmail = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().email().optional(),
+);
+
+const ga4MeasurementIdSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z
+    .string()
+    .trim()
+    .regex(/^G-[A-Z0-9]{6,16}$/, "Must be a valid GA4 Measurement ID (G-XXXXXXXXXX).")
+    .optional(),
+);
+
+const booleanStringSchema = z
+  .enum(["true", "false"])
+  .transform((value) => value === "true");
+
+/**
+ * Strict schema for client-safe public environment variables.
+ */
+export const strictPublicEnvSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: z.string().trim().url(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().trim().url(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: nonEmptyTrimmed.min(20),
+  NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+});
+
+/**
+ * Boot-safe schema used when optional integrations are not yet configured in local/CI builds.
+ * Any value that IS supplied is still strictly validated.
+ */
+export const bootPublicEnvSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().url().default("http://localhost:3000"),
+  ),
+  NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
+  NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+});
+
+/**
+ * Strict schema for full production server environment validation.
+ */
+export const strictServerEnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SUPABASE_SERVICE_ROLE_KEY: nonEmptyTrimmed.min(20),
+  FLIPKART_AFFILIATE_ID: nonEmptyTrimmed,
+  FLIPKART_AFFILIATE_TOKEN: nonEmptyTrimmed,
+  SMTP_HOST: nonEmptyTrimmed,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535),
+  SMTP_SECURE: booleanStringSchema,
+  SMTP_USER: nonEmptyTrimmed,
+  SMTP_PASS: nonEmptyTrimmed,
+  SMTP_FROM_EMAIL: z.string().trim().email(),
+  SMTP_FROM_NAME: nonEmptyTrimmed,
+  SMS_PROVIDER: z.enum(["twilio", "msg91", "aws-sns", "disabled"]),
+  SMS_API_KEY: optionalNonEmpty,
+  SMS_API_SECRET: optionalNonEmpty,
+  SMS_SENDER_ID: optionalNonEmpty,
+  CRON_SECRET: nonEmptyTrimmed.min(32),
+});
+
+/**
+ * Boot-safe schema for server runtime inspection before every integration is provisioned.
+ * Any value that IS supplied must still pass structural validation.
+ */
+export const bootServerEnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SUPABASE_SERVICE_ROLE_KEY: optionalNonEmpty,
+  FLIPKART_AFFILIATE_ID: optionalNonEmpty,
+  FLIPKART_AFFILIATE_TOKEN: optionalNonEmpty,
+  SMTP_HOST: optionalNonEmpty,
+  SMTP_PORT: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(65535).optional(),
+  ),
+  SMTP_SECURE: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    booleanStringSchema.optional(),
+  ),
+  SMTP_USER: optionalNonEmpty,
+  SMTP_PASS: optionalNonEmpty,
+  SMTP_FROM_EMAIL: optionalEmail,
+  SMTP_FROM_NAME: optionalNonEmpty,
+  SMS_PROVIDER: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.enum(["twilio", "msg91", "aws-sns", "disabled"]).default("disabled"),
+  ),
+  SMS_API_KEY: optionalNonEmpty,
+  SMS_API_SECRET: optionalNonEmpty,
+  SMS_SENDER_ID: optionalNonEmpty,
+  CRON_SECRET: optionalNonEmpty,
+});
+
+export type StrictPublicEnv = z.infer<typeof strictPublicEnvSchema>;
+export type BootPublicEnv = z.infer<typeof bootPublicEnvSchema>;
+export type StrictServerEnv = z.infer<typeof strictServerEnvSchema>;
+export type BootServerEnv = z.infer<typeof bootServerEnvSchema>;

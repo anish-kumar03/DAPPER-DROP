@@ -1,0 +1,33 @@
+# Version control and CI metadata
+.git
+.gitignore
+.gitattributes
+.github
+
+# Dependencies and build artifacts
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+.vitest
+
+# Environment and secret files (never copy into container images)
+.env
+.env.*
+
+# Documentation, editor files, and test suites
+docs
+tests
+README.md
+AGENTS.md
+vitest.config.mts
+playwright.config.ts
+eslint.config.mjs
+.prettierrc.json
+.prettierignore
+.nvmrc
+*.log
+*.tsbuildinfo
