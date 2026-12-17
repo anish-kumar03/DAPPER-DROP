@@ -109,6 +109,7 @@ npm run build          # Create production Next.js standalone build
 
 - [Permanent Engineering Rules (`AGENTS.md`)](AGENTS.md)
 - [12-Phase Project Roadmap](docs/PROJECT-ROADMAP.md)
+- [Design System & Brand Tokens](docs/architecture/design-system.md)
 - [System Overview](docs/architecture/system-overview.md)
 - [Technology Decisions](docs/architecture/technology-decisions.md)
 - [Folder Structure](docs/architecture/folder-structure.md)

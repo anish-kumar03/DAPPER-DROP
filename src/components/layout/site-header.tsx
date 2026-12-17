@@ -1,45 +1,152 @@
+"use client";
+
 import Link from "next/link";
-import { BrandMark } from "@/components/common/brand-mark";
-import { Badge } from "@/components/ui/badge";
-import { siteConfig } from "@/config/site";
+import { Bookmark, ChevronDown, Sparkles, User } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { BrandLogo } from "@/components/common/brand-mark";
+import { SearchBar } from "@/components/common/search-bar";
+import { DesktopMegaMenu } from "@/components/layout/mega-menu";
+import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
+import { ACCOUNT_MENU_LINKS, FEATURED_COLLECTION_LINKS } from "@/config/navigation";
+import { useSavedDeals } from "@/features/saved/saved-deals-context";
 
 export function SiteHeader() {
+  const { savedIds, hydrated } = useSavedDeals();
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link
-          href="/"
-          aria-label="Dapper Drop home"
-          className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          <BrandMark />
-        </Link>
-
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-6 md:flex"
-        >
-          {siteConfig.navigation.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              {item.label}
+    <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur-md">
+      {/* Top Utility Strip */}
+      <div className="border-b border-border/80 bg-[#EAF5FF]/85">
+        <div className="dd-container flex h-8 items-center justify-between gap-4 text-[11px] font-medium text-[#172B40]">
+          <p className="truncate">
+            Dapper Drop • Style Drops. Smarter Finds.{" "}
+            <span className="hidden text-[#4E6075] sm:inline">
+              (Phase 02 UI System &amp; Fixture Preview)
+            </span>
+          </p>
+          <div className="hidden items-center gap-4 sm:flex">
+            <Link href="/compare" className="hover:underline">
+              Compare
             </Link>
-          ))}
-        </nav>
+            <Link href="/history" className="hover:underline">
+              Price History
+            </Link>
+            <Link href="/brands" className="hover:underline">
+              Brands
+            </Link>
+          </div>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="hidden sm:inline-flex">
-            {siteConfig.phase}
-          </Badge>
+      {/* Main Navigation Bar */}
+      <div className="dd-container flex h-16 items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <MobileNavDrawer />
           <Link
-            href="/api/health"
-            className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            href="/"
+            aria-label="Dapper Drop home"
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            System Health
+            <span className="hidden sm:inline-flex">
+              <BrandLogo variant="full" />
+            </span>
+            <span className="inline-flex sm:hidden">
+              <BrandLogo variant="compact" showTagline={false} />
+            </span>
           </Link>
+        </div>
+
+        <DesktopMegaMenu />
+
+        <div className="hidden max-w-sm flex-1 xl:block">
+          <SearchBar compact />
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Featured Collections Dropdown */}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                className="hidden items-center gap-1 rounded-lg border border-border bg-[#F7FAFD] px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-[#EAF5FF] md:inline-flex"
+              >
+                <Sparkles className="size-3.5 text-[#172B40]" aria-hidden="true" />
+                <span>Featured</span>
+                <ChevronDown className="size-3" aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={8}
+                className="z-50 w-56 rounded-xl border border-border bg-white p-1.5 shadow-lg"
+              >
+                {FEATURED_COLLECTION_LINKS.map((item) => (
+                  <DropdownMenu.Item key={item.href} asChild>
+                    <Link
+                      href={item.href}
+                      className="block rounded-lg px-3 py-2 text-xs font-medium text-foreground outline-none hover:bg-[#EAF5FF] focus:bg-[#EAF5FF]"
+                    >
+                      {item.label}
+                    </Link>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+
+          {/* Saved Deals */}
+          <Link
+            href="/saved"
+            aria-label={`Saved deals (${hydrated ? savedIds.length : 0})`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-[#EAF5FF]"
+          >
+            <Bookmark className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Saved</span>
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#8FC9F4] px-1.5 py-0.5 text-[11px] font-bold text-[#172B40]">
+              {hydrated ? savedIds.length : 0}
+            </span>
+          </Link>
+
+          {/* Account Menu */}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Account menu"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#8FC9F4] px-2.5 text-xs font-semibold text-[#172B40] transition-colors hover:bg-[#66B3ED]"
+              >
+                <User className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Account</span>
+                <ChevronDown className="hidden size-3 sm:inline" aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={8}
+                className="z-50 w-56 rounded-xl border border-border bg-white p-1.5 shadow-lg"
+              >
+                {ACCOUNT_MENU_LINKS.map((item) => (
+                  <DropdownMenu.Item key={item.href} asChild>
+                    <Link
+                      href={item.href}
+                      className="block rounded-lg px-3 py-2 text-xs font-medium text-foreground outline-none hover:bg-[#EAF5FF] focus:bg-[#EAF5FF]"
+                    >
+                      {item.label}
+                    </Link>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
+      </div>
+
+      {/* Tablet & Mobile Persistent Search Row */}
+      <div className="border-t border-border/70 bg-white py-2 xl:hidden">
+        <div className="dd-container">
+          <SearchBar compact />
         </div>
       </div>
     </header>

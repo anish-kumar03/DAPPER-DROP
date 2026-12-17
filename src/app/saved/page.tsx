@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { Breadcrumb } from "@/components/common/breadcrumb";
+import { SavedDealsClient } from "@/features/saved/components/saved-deals-client";
+
+export const metadata: Metadata = {
+  title: "Saved Deals",
+  description:
+    "Review saved men's fashion, footwear, and grooming deals on Dapper Drop.",
+};
+
+export default function SavedPage() {
+  return (
+    <div className="dd-container space-y-6 py-6 sm:py-10">
+      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Saved Deals" }]} />
+
+      <div className="space-y-2 rounded-2xl border border-border bg-white p-6">
+        <span className="inline-flex rounded-full border border-border bg-[#EAF5FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#172B40]">
+          Saved Watchlist • No Checkout Cart
+        </span>
+        <h1 className="dd-text-page-heading text-foreground">Saved Deals</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Bookmark drops here to monitor price drops and visit partner retailers when
+          ready. Saved selections persist locally in your browser during Phase 02.
+        </p>
+      </div>
+
+      <SavedDealsClient />
+    </div>
+  );
+}

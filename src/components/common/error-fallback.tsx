@@ -20,9 +20,9 @@ export function ErrorFallback({
   return (
     <div
       role="alert"
-      className="mx-auto flex w-full max-w-lg flex-col items-start gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8"
+      className="mx-auto flex w-full max-w-lg flex-col items-start gap-5 rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8"
     >
-      <div className="inline-flex size-10 items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive">
+      <div className="inline-flex size-10 items-center justify-center rounded-xl border border-[#E65C5C]/30 bg-[#FDEEEE] text-[#B92D2D]">
         <AlertTriangle className="size-5" aria-hidden="true" />
       </div>
 

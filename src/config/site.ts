@@ -1,14 +1,17 @@
 export const siteConfig = {
   name: "Dapper Drop",
   domain: "https://dapperdrop.online",
-  tagline: "Men's Fashion, Essentials, Footwear & Verified Deal Discovery",
+  tagline: "Style Drops. Smarter Finds.",
   description:
-    "Curated men's fashion, everyday wardrobe essentials, footwear, and verified partner deal discovery.",
-  phase: "Phase 01 — Application Foundation",
+    "Dapper Drop — Style Drops. Smarter Finds. Men's fashion, everyday essentials, footwear, grooming, and verified deal discovery.",
+  phase: "Phase 02 — Brand & UI System",
+  fixtureBannerNotice:
+    "Development UI Preview: Displayed prices, stock states, and sample ratings are clearly labelled development fixtures. Live verified marketplace feeds activate in Phase 03.",
   navigation: [
-    { label: "Menswear", href: "/#departments" },
-    { label: "Essentials", href: "/#departments" },
-    { label: "Footwear", href: "/#departments" },
-    { label: "Deal Radar", href: "/#architecture" },
+    { label: "Clothing", href: "/men/clothing" },
+    { label: "Shoes", href: "/men/shoes" },
+    { label: "Accessories", href: "/men/accessories" },
+    { label: "Grooming", href: "/men/grooming" },
+    { label: "Featured Deals", href: "/deals" },
   ],
 } as const;

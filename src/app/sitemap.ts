@@ -10,13 +10,22 @@ function getSiteOrigin(): string {
   }
 }
 
+const INDEXABLE_ROUTES = [
+  "/",
+  "/men",
+  "/men/clothing",
+  "/men/shoes",
+  "/men/accessories",
+  "/men/grooming",
+  "/deals",
+  "/brands",
+] as const;
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = getSiteOrigin();
-  return [
-    {
-      url: `${origin}/`,
-      changeFrequency: "daily",
-      priority: 1,
-    },
-  ];
+  return INDEXABLE_ROUTES.map((route) => ({
+    url: `${origin}${route}`,
+    changeFrequency: "daily",
+    priority: route === "/" ? 1 : 0.8,
+  }));
 }

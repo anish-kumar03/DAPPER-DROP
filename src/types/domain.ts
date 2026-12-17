@@ -1,5 +1,12 @@
 export type DepartmentSlug = "menswear" | "essentials" | "footwear" | "deal-discovery";
 
+export type StorefrontDepartment = "clothing" | "shoes" | "accessories" | "grooming";
+
+export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
+
+export type SortOption =
+  "featured" | "discount_desc" | "price_asc" | "price_desc" | "newest";
+
 export type CurrencyCode = "INR" | "USD";
 
 export interface DepartmentDefinition {
@@ -8,6 +15,99 @@ export interface DepartmentDefinition {
   readonly tagline: string;
   readonly description: string;
   readonly highlights: readonly string[];
+}
+
+export interface CategorySubcategory {
+  readonly slug: string;
+  readonly name: string;
+  readonly href: string;
+  readonly description: string;
+}
+
+export interface StorefrontCategoryGroup {
+  readonly slug: StorefrontDepartment;
+  readonly name: string;
+  readonly href: string;
+  readonly summary: string;
+  readonly campaignImage: string;
+  readonly campaignAlt: string;
+  readonly subcategories: readonly CategorySubcategory[];
+}
+
+export interface CatalogProductFixture {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly brand: string;
+  readonly brandSlug: string;
+  readonly department: StorefrontDepartment;
+  readonly subcategory: string;
+  readonly subcategoryLabel: string;
+  readonly originalPriceMinor: number;
+  readonly salePriceMinor: number;
+  readonly currency: CurrencyCode;
+  readonly dealLabel: string;
+  readonly stockStatus: StockStatus;
+  readonly fixtureRating: number | null;
+  readonly fixtureRatingCount: number | null;
+  readonly retailerLabel: string;
+  readonly externalUrl: string;
+  readonly sizes: readonly string[];
+  readonly highlights: readonly string[];
+  readonly tags: readonly string[];
+  readonly isTodaysBest: boolean;
+  readonly isRecentlyAdded: boolean;
+  readonly isFixture: true;
+}
+
+export interface BrandFixture {
+  readonly slug: string;
+  readonly name: string;
+  readonly specialty: string;
+  readonly department: StorefrontDepartment;
+  readonly originLabel: string;
+  readonly activeFixtureCount: number;
+  readonly isFixture: true;
+}
+
+export interface EditorialCollection {
+  readonly id: string;
+  readonly title: string;
+  readonly eyebrow: string;
+  readonly description: string;
+  readonly href: string;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
+  readonly ctaLabel: string;
+}
+
+export type HomepageSectionKey =
+  | "hero"
+  | "shop-by-category"
+  | "todays-best-deals"
+  | "trending-shirts"
+  | "tees-and-essentials"
+  | "bottoms"
+  | "shoes-and-sneakers"
+  | "formal-footwear"
+  | "accessories"
+  | "grooming"
+  | "budget-collections"
+  | "featured-brands"
+  | "recently-added"
+  | "editorial-collections"
+  | "newsletter";
+
+export interface HomepageSectionConfig {
+  readonly id: HomepageSectionKey;
+  readonly order: number;
+  readonly enabled: boolean;
+  readonly eyebrow?: string;
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly ctaLabel?: string;
+  readonly ctaHref?: string;
+  readonly maxItems?: number;
 }
 
 export interface IntegrationCapabilities {

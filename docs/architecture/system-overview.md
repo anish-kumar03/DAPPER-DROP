@@ -2,20 +2,27 @@
 
 ## Purpose
 
-**Dapper Drop** (`https://dapperdrop.online`) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, and Verified Deal Discovery. Phase 01 establishes a modular, type-safe, container-ready application foundation designed to grow across 12 engineering phases without architectural rewrites.
+**Dapper Drop** (`https://dapperdrop.online` — _Style Drops. Smarter Finds._) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, Grooming, and Verified Deal Discovery. Phase 01 established the strict TypeScript, validation, Docker, and CI foundation; Phase 02 establishes the complete branded frontend, design token system, mega-menu navigation, reusable commerce UI primitives, and responsive user-facing routes.
 
 ## Architectural Layers
 
 ```text
-Browser / Client UI (React 19 + Tailwind CSS v4 + shadcn/ui)
+Browser / Client UI (React 19 + Inter + Tailwind CSS v4 + shadcn/ui + Radix)
         │
         ▼
-Next.js 16 App Router (Server Components, Route Handlers, Cache Components)
+Next.js 16 App Router (Server Components, Cache Components PPR, Route Handlers)
+        │
+        ├──▶ Storefront Configuration (`src/config/*`)
+        │      ├── Brand palette & typography references (`theme.ts`, `site.ts`)
+        │      ├── Department & 34-subcategory taxonomy (`navigation.ts`)
+        │      └── Editable 15-section homepage pipeline (`homepage.ts`)
         │
         ├──▶ Feature Modules (`src/features/*`)
-        │      ├── Pure domain calculations (`discount.ts`)
-        │      ├── Feature schemas (`deals`, `alerts`)
-        │      └── Presentational vertical UI (`category-showcase.tsx`)
+        │      ├── Catalog UI, query filtering, & labelled fixtures (`catalog/`)
+        │      ├── Homepage section renderer & newsletter preview (`home/`)
+        │      ├── Saved Deals local store (`saved/saved-deals-context.tsx`)
+        │      ├── Pure deal discount calculations & schemas (`deals/`)
+        │      └── Auth UI shells & alert validation schemas (`auth/`, `alerts/`)
         │
         ├──▶ Application Services (`src/services/*`)
         │      ├── Structured secret-redacting logger (`logger.service.ts`)
@@ -33,7 +40,7 @@ Next.js 16 App Router (Server Components, Route Handlers, Cache Components)
 
 ## Core Design Principles
 
-1. **Strict Server/Client Separation**: Private keys (`SUPABASE_SERVICE_ROLE_KEY`, `FLIPKART_AFFILIATE_TOKEN`, SMTP, SMS, `CRON_SECRET`) live exclusively behind `import "server-only"`.
-2. **Honest Runtime States**: Phase 01 never fabricates deals, prices, or catalog metrics. Unprovisioned integrations report `false` capability flags via `/api/health` and fail closed when invoked.
-3. **Official APIs Only**: Marketplace adapters require authorized partner API credentials; unapproved HTML scraping is disallowed by policy (`AGENTS.md`).
-4. **Standalone Portability**: `output: "standalone"` enables minimal Node.js 24 Alpine containers deployable consistently locally and in cloud environments.
+1. **Strict Server/Client Separation**: Private keys (`SUPABASE_SERVICE_ROLE_KEY`, `FLIPKART_AFFILIATE_TOKEN`, SMTP, SMS, `CRON_SECRET`) live exclusively behind `import "server-only"`. Client components sit strictly at interactive leaf boundaries (`MegaMenu`, `SearchBar`, `FilterSidebar`, `SortDropdown`, `SaveDealButton`, `ProductGallery`).
+2. **Honest Runtime & Fixture States**: Development fixtures are explicitly flagged (`isFixture: true`, `DEV FIXTURE`) and AI editorial campaign artwork (`public/campaigns/`) is kept strictly separate from live marketplace product photography.
+3. **No Internal Checkout Cart**: Product cards and detail pages expose **Save Deal** (persisted via `SavedDealsProvider`) alongside direct outbound partner retailer links (`rel="noopener noreferrer sponsored"`).
+4. **Official APIs Only**: Marketplace adapters require authorized partner API credentials; unapproved HTML scraping is disallowed by policy (`AGENTS.md`).
