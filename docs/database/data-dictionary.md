@@ -14,16 +14,17 @@ All schema objects reside in `public` (and storage buckets in `storage`) and are
 | `public.offer_data_source` | `API_FEED`, `ADMIN_MANUAL`, `PARTNER_EXPORT` | Provenance of offer pricing                                                   |
 | `public.offer_sync_status` | `ACTIVE`, `STALE`, `PAUSED`, `ERROR`         | Sync pipeline status                                                          |
 
-## Domain Tables (31 Normalized Tables)
+## Domain Tables (32 Normalized Tables)
 
 ### 1. Identity
 
-| Table                           | Key Columns                                                                                                                                           | Security / RLS                                                           |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `profiles`                      | `id` (PK -> `auth.users`), `email`, `full_name`, `avatar_url`, `phone_e164`, `status`                                                                 | Users select/update own row; trigger blocks non-admin `status` tampering |
-| `user_roles`                    | `id`, `user_id`, `role` (`app_role`), `granted_by`                                                                                                    | Users select own roles; zero user INSERT/UPDATE/DELETE policies          |
-| `user_preferences`              | `user_id` (PK), `preferred_currency`, `preferred_departments`, `preferred_sizes`, `max_budget_minor`                                                  | Owner-only SELECT/INSERT/UPDATE                                          |
-| `user_notification_preferences` | `user_id` (PK), `email_alerts_enabled`, `sms_alerts_enabled`, `weekly_digest_enabled`, `min_discount_percent`, `quiet_hours_start`, `quiet_hours_end` | Owner-only SELECT/INSERT/UPDATE                                          |
+| Table                           | Key Columns                                                                                                                                                                 | Security / RLS                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `profiles`                      | `id` (PK -> `auth.users`), `email`, `full_name`, `avatar_url`, `phone_e164`, `email_verified_at`, `phone_verified_at`, `last_sign_in_at`, `deletion_requested_at`, `status` | Users select/update display fields; triggers sync from `auth.users` and lock privileged columns         |
+| `account_deletion_requests`     | `id`, `user_id`, `reason`, `status` (`PENDING`/`APPROVED`/`REJECTED`/`COMPLETED`/`CANCELLED`), `requested_at`, `reviewed_by`, `reviewed_at`                                 | Owner SELECT/INSERT (`PENDING`) and cancel (`CANCELLED`) only; trigger locks approvals to admin/service |
+| `user_roles`                    | `id`, `user_id`, `role` (`app_role`), `granted_by`                                                                                                                          | Users select own roles; zero user INSERT/UPDATE/DELETE policies                                         |
+| `user_preferences`              | `user_id` (PK), `preferred_currency`, `preferred_departments`, `preferred_sizes`, `max_budget_minor`                                                                        | Owner-only SELECT/INSERT/UPDATE                                                                         |
+| `user_notification_preferences` | `user_id` (PK), `email_alerts_enabled`, `sms_alerts_enabled`, `weekly_digest_enabled`, `min_discount_percent`, `quiet_hours_start`, `quiet_hours_end`                       | Owner-only SELECT/INSERT/UPDATE                                                                         |
 
 ### 2. Catalogue
 

@@ -3,7 +3,7 @@ import "server-only";
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const SENSITIVE_KEY_PATTERN =
-  /(token|secret|password|pass|api[-_]?key|service[-_]?role|authorization|cookie)/i;
+  /(token|secret|password|pass|otp|verification[-_]?code|auth[-_]?code|challenge|session[-_]?id|api[-_]?key|service[-_]?role|authorization|cookie)/i;
 
 /**
  * Recursively masks values associated with sensitive key names before writing logs.

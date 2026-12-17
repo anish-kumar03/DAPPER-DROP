@@ -4,9 +4,9 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 
 ## 1. Secret & Configuration Boundaries
 
-- **Client vs. Server Separation**: Server credentials (`SUPABASE_SERVICE_ROLE_KEY`, `FLIPKART_AFFILIATE_TOKEN`, `SMTP_PASS`, `SMS_API_SECRET`, `CRON_SECRET`) are strictly encapsulated behind `import "server-only"` in `src/config/env.server.ts`.
+- **Client vs. Server Separation**: Server credentials (`SUPABASE_SERVICE_ROLE_KEY`, `FLIPKART_AFFILIATE_TOKEN`, `SMTP_PASS`, `SMS_API_SECRET`, `TURNSTILE_SECRET_KEY`, `AUTH_CHALLENGE_SECRET`, `CRON_SECRET`) are strictly encapsulated behind `import "server-only"` in `src/config/env.server.ts`.
 - **No Secrets in Version Control**: `.gitignore` blocks `.env` and `.env.*` (except the documented `.env.example` template). `.dockerignore` blocks all `.env*` files from container build contexts.
-- **No Secrets in Logs**: `src/services/logger.service.ts` automatically masks fields matching sensitive key names (`token`, `secret`, `password`, `pass`, `api_key`, `service_role`, `authorization`, `cookie`).
+- **No Secrets in Logs**: `src/services/logger.service.ts` automatically masks fields matching sensitive key names (`token`, `secret`, `password`, `pass`, `otp`, `verification_code`, `challenge`, `session_id`, `api_key`, `service_role`, `authorization`, `cookie`). Auth logs record only masked emails and phone numbers (`maskEmail`, `maskPhoneE164`).
 
 ## 2. Input Validation & Error Safety
 
@@ -31,4 +31,5 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 ## 5. Data Sourcing & Privacy Policy
 
 - Marketplace data must come exclusively from authorized affiliate APIs (`src/providers/marketplace/`). Unapproved HTML scraping is strictly prohibited (`AGENTS.md`).
-- Database access uses Supabase SSR sessions with PostgreSQL RLS (`supabase-server.ts`); privileged service-role access (`supabase-admin.ts`) is isolated to trusted server workflows.
+- Database access uses Supabase SSR sessions with PostgreSQL RLS (`supabase-server.ts`) and `src/proxy.ts` (`HttpOnly`, `SameSite=Lax`, HTTPS `Secure` cookies); privileged service-role access (`supabase-admin.ts`) is isolated to trusted server workflows such as `SUPER_ADMIN` role grants (`role.repository.ts`).
+- Full passwordless Email OTP, Indian `+91` Mobile OTP, TRAI DLT, SMTP isolation, and anti-abuse controls are documented in [Authentication, SMTP & SMS Security Guide](auth-smtp-sms.md).

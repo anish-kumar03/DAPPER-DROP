@@ -1,8 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import { getRequiredPublicEnv } from "@/config/env.public";
-import { getRequiredServerEnv } from "@/config/env.server";
+import { getRequiredSupabaseServiceConfig } from "@/config/env.server";
 import type { Database } from "@/lib/db/types";
 
 /**
@@ -12,10 +11,9 @@ import type { Database } from "@/lib/db/types";
  * verified webhooks, or cron workflows after explicit authorization checks.
  */
 export function createSupabaseAdminClient() {
-  const { NEXT_PUBLIC_SUPABASE_URL } = getRequiredPublicEnv();
-  const { SUPABASE_SERVICE_ROLE_KEY } = getRequiredServerEnv();
+  const { supabaseUrl, serviceRoleKey } = getRequiredSupabaseServiceConfig();
 
-  return createClient<Database>(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(supabaseUrl, serviceRoleKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

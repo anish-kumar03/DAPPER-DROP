@@ -2,7 +2,7 @@
 
 ## Purpose
 
-**Dapper Drop** (`https://dapperdrop.online` — _Style Drops. Smarter Finds._) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, Grooming, and Verified Deal Discovery. Phase 01 established the strict TypeScript, validation, Docker, and CI foundation; Phase 02 establishes the complete branded frontend, design token system, mega-menu navigation, reusable commerce UI primitives, and responsive user-facing routes; Phase 03 implements the production-grade Supabase PostgreSQL schema, Row-Level Security (RLS), Storage buckets, Edge Function runtime, and Zod-validated server-only repository layer.
+**Dapper Drop** (`https://dapperdrop.online` — _Style Drops. Smarter Finds._) is a full-stack discovery platform focused on Men's Fashion, Everyday Essentials, Footwear, Grooming, and Verified Deal Discovery. Phase 01 established the strict TypeScript, validation, Docker, and CI foundation; Phase 02 establishes the complete branded frontend, design token system, mega-menu navigation, reusable commerce UI primitives, and responsive user-facing routes; Phase 03 implements the production-grade Supabase PostgreSQL schema, Row-Level Security (RLS), Storage buckets, Edge Function runtime, and Zod-validated server-only repository layer; Phase 04 adds passwordless Supabase authentication (Email OTP & Indian `+91` Mobile OTP), `HttpOnly` cookie session validation, RBAC (`USER`, `ADMIN`, `SUPER_ADMIN`), and the protected eight-section Account Dashboard.
 
 ## Architectural Layers
 
@@ -17,19 +17,27 @@ Next.js 16 App Router (Server Components, Cache Components PPR, Route Handlers)
         │      ├── Department & 34-subcategory taxonomy (`navigation.ts`)
         │      └── Editable 15-section homepage pipeline (`homepage.ts`)
         │
+        ├──▶ Session Proxy & Auth Boundary (`src/proxy.ts`, `src/lib/auth/*`, `src/app/auth/callback/`)
+        │      ├── HttpOnly / SameSite / HTTPS-aware cookie hardening (`cookies.ts`)
+        │      ├── Server-side `getUser()` DAL & identity sync (`session.ts`)
+        │      └── Fail-closed `USER` / `ADMIN` / `SUPER_ADMIN` RBAC guards (`roles.ts`)
+        │
         ├──▶ Feature Modules (`src/features/*`)
         │      ├── Catalog UI, query filtering, & labelled fixtures (`catalog/`)
         │      ├── Homepage section renderer & newsletter preview (`home/`)
         │      ├── Saved Deals local store (`saved/saved-deals-context.tsx`)
         │      ├── Pure deal discount calculations & schemas (`deals/`)
-        │      └── Auth UI shells & alert validation schemas (`auth/`, `alerts/`)
+        │      ├── Passwordless OTP auth & `+91` E.164 normalization (`auth/`)
+        │      └── Account dashboard & admin RBAC panels (`account/`, `admin/`, `alerts/`)
         │
         ├──▶ Application Services (`src/services/*`)
-        │      ├── Structured secret-redacting logger (`logger.service.ts`)
+        │      ├── Structured secret/OTP/token-redacting logger (`logger.service.ts`)
+        │      ├── OTP cooldown & fixed-window rate limiter (`auth-rate-limit.service.ts`)
+        │      ├── Turnstile & signed HMAC abuse guard (`captcha.service.ts`)
         │      └── Health & capability reporter (`health.service.ts`)
         │
         ├──▶ Server-Only Repositories (`src/repositories/*`)
-        │      ├── Domain repositories (`product`, `category`, `brand`, `offer`, `user`, `admin`, `marketplace`)
+        │      ├── Domain repositories (`product`, `category`, `brand`, `offer`, `user`, `role`, `admin`, `marketplace`)
         │      ├── Zod write-boundary validation (`src/lib/validation/database.schema.ts`)
         │      └── Numeric-safe integer minor-unit pricing (`src/services/offer-pricing.service.ts`)
         │

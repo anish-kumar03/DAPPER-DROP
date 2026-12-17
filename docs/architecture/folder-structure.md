@@ -11,7 +11,7 @@
 │   ├── architecture/              # Design system, overview, tech decisions, and directory layout
 │   ├── database/                  # ERD, data dictionary, and migration/rollback guides
 │   ├── deployment/                # Local development and Docker container guides
-│   ├── security/                  # Security baseline controls and threat boundaries
+│   ├── security/                  # Security baseline, SMTP/SMS/DLT auth architecture & threat boundaries
 │   └── PROJECT-ROADMAP.md         # 12-phase engineering roadmap and completion tracking
 ├── public/
 │   ├── brand/                     # Original SVG logo & monogram mark assets
@@ -19,22 +19,25 @@
 ├── supabase/
 │   ├── functions/health-check/    # Supabase Edge Function runtime foundation
 │   ├── migrations/                # Version-controlled PostgreSQL schema, RLS, FTS, and storage migrations
+│   ├── templates/                 # Custom transactional HTML OTP & callback templates
 │   ├── config.jsonc               # Local Supabase CLI stack configuration
 │   └── seed.sql                   # Deterministic local development seed script
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
-│   │   ├── account/               # Account overview route & loading skeleton
-│   │   ├── admin/                 # Private read-only admin shell (noindex, fail-closed notice)
-│   │   ├── api/health/route.ts    # Runtime health and safe capability flags endpoint
+│   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
+│   │   ├── admin/                 # RBAC-protected Admin Console (ADMIN / SUPER_ADMIN)
+│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations & SUPER_ADMIN roles
+│   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
 │   │   ├── brands/                # Brand directory route
 │   │   ├── compare/               # Side-by-side product comparison workspace
 │   │   ├── deals/                 # Filterable deals discovery route
 │   │   ├── history/               # Price history & drop tracker UI shell
-│   │   ├── login/ & register/     # Accessible auth UI shells
+│   │   ├── login/ & register/     # Passwordless Email OTP & Indian +91 Mobile OTP forms
 │   │   ├── men/                   # Men's hub + clothing, shoes, accessories, grooming routes
 │   │   ├── product/[slug]/        # Product detail route with gallery, specs, and retailer CTA
 │   │   ├── saved/                 # Saved Deals watchlist route
 │   │   ├── search/                # Global search & filter route
+│   │   ├── verify-otp/            # 6-digit OTP verification, resend timer & expiry feedback
 │   │   ├── apple-icon.tsx         # Generated Apple touch icon
 │   │   ├── favicon.ico            # Custom Dapper Drop 32x32 icon
 │   │   ├── icon.svg               # Vector favicon
@@ -47,23 +50,26 @@
 │   │   └── ui/                    # shadcn/ui + Radix primitives (Button, Card, Badge, Input, Modal, Drawer)
 │   ├── config/                    # Site metadata, theme tokens, navigation taxonomy, editable homepage config, env loaders
 │   ├── features/
+│   │   ├── account/               # Eight-section Account Dashboard client panels and sign-out controls
 │   │   ├── alerts/                # Price-drop notification channel validation schemas
-│   │   ├── auth/                  # Auth form UI component
+│   │   ├── auth/                  # Passwordless OTP forms, abuse guard, Indian +91 normalization & redirect helpers
 │   │   ├── catalog/               # ProductCard, ProductGrid, FilterSidebar, SortDropdown, ProductGallery, BrandCard, CategoryTile, query utils, dev fixtures
 │   │   ├── deals/                 # Deal validation schemas and pure discount math utilities
 │   │   ├── home/                  # Editable homepage renderer, section header, newsletter preview
 │   │   └── saved/                 # SavedDealsProvider (useSyncExternalStore) and SavedDealsClient
 │   ├── hooks/                     # Reusable Client Component React hooks
 │   ├── lib/
+│   │   ├── auth/                  # Session DAL (session.ts), cookie hardening (cookies.ts), RBAC (roles.ts), HTTP mappers
 │   │   ├── db/                    # Supabase browser, SSR server, and admin clients + DB types
 │   │   ├── utils.ts               # shadcn cn utility re-export
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/
 │   │   └── marketplace/           # MarketplaceProvider contract, Flipkart adapter, and registry
-│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, admin, marketplace)
-│   ├── services/                  # Server-only orchestration (health, offer pricing logic, secret-redacting logger)
+│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, role, admin, marketplace)
+│   ├── services/                  # Server-only orchestration (health, offer pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger)
 │   ├── types/                     # Shared API response and domain contracts
-│   └── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
+│   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
+│   └── proxy.ts                   # Next.js 16 session refresh and private-route fail-closed proxy
 ├── tests/
 │   ├── db/                        # Live Supabase PostgreSQL RLS, constraints & storage tests
 │   ├── e2e/                       # Playwright route, workflow, and multi-viewport overflow suites

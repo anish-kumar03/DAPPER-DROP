@@ -1,10 +1,31 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { AccountSectionSkeleton } from "@/components/common/skeletons";
 import { Button } from "@/components/ui/button";
 import { getEnabledHomepageSections } from "@/config/homepage";
+import {
+  RoleManagementPanel,
+  type RoleAssignmentRecord,
+} from "@/features/admin/components/role-management-panel";
+import { requireAdminPageContext } from "@/lib/auth/session";
+import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 
-export default function AdminShellPage() {
+async function AdminConsoleContent() {
+  const guard = await requireAdminPageContext();
+  if (!guard.authorized) {
+    return null;
+  }
+
   const sections = getEnabledHomepageSections();
+  const supabase = await createSupabaseServerClient();
+  const { data: roleRows } = await supabase
+    .from("user_roles")
+    .select("id, user_id, role, granted_by, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const assignments: RoleAssignmentRecord[] = roleRows ?? [];
 
   return (
     <div className="space-y-6">
@@ -13,7 +34,7 @@ export default function AdminShellPage() {
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[#EAF5FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#172B40]">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
-              Private Admin Shell • Phase 02
+              Role-Protected Admin Console • {guard.session.highestRole}
             </span>
             <h1 className="dd-text-page-heading text-foreground">
               Operations &amp; Merchandising Console
@@ -25,11 +46,15 @@ export default function AdminShellPage() {
         </div>
 
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Read-only structural shell prepared for homepage curation, affiliate sync
-          monitoring, and deal moderation. Write actions require authenticated admin
-          authorization in subsequent backend phases.
+          Protected administration workspace for role access governance, homepage
+          merchandising, and verified affiliate feed controls.
         </p>
       </div>
+
+      <RoleManagementPanel
+        isSuperAdmin={guard.session.isSuperAdmin}
+        initialAssignments={assignments}
+      />
 
       <div className="rounded-2xl border border-border bg-white p-6">
         <h2 className="text-base font-bold text-foreground">
@@ -64,5 +89,13 @@ export default function AdminShellPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminShellPage() {
+  return (
+    <Suspense fallback={<AccountSectionSkeleton />}>
+      <AdminConsoleContent />
+    </Suspense>
   );
 }

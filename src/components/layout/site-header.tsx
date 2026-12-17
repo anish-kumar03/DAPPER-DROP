@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bookmark, ChevronDown, Sparkles, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bookmark, ChevronDown, LogOut, Sparkles, User } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { BrandLogo } from "@/components/common/brand-mark";
 import { SearchBar } from "@/components/common/search-bar";
@@ -10,8 +12,57 @@ import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { ACCOUNT_MENU_LINKS, FEATURED_COLLECTION_LINKS } from "@/config/navigation";
 import { useSavedDeals } from "@/features/saved/saved-deals-context";
 
+interface ClientSessionSummary {
+  authenticated: boolean;
+  user: {
+    userId: string;
+    fullName: string | null;
+    emailMasked: string | null;
+    phoneMasked: string | null;
+    highestRole: string;
+    isAdmin: boolean;
+  } | null;
+}
+
 export function SiteHeader() {
+  const router = useRouter();
   const { savedIds, hydrated } = useSavedDeals();
+  const [session, setSession] = useState<ClientSessionSummary>({
+    authenticated: false,
+    user: null,
+  });
+
+  useEffect(() => {
+    let active = true;
+    async function loadSession() {
+      try {
+        if (typeof fetch !== "function") return;
+        const response = await fetch("/api/auth/session", { cache: "no-store" });
+        if (!response.ok || !active) return;
+        const data = (await response.json()) as ClientSessionSummary;
+        if (active && typeof data?.authenticated === "boolean") {
+          setSession(data);
+        }
+      } catch {
+        // Ignore network/unit-test environment fetches safely
+      }
+    }
+    void loadSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSignOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setSession({ authenticated: false, user: null });
+      router.push("/login?signedOut=1");
+      router.refresh();
+    } catch {
+      // Fall back to hard navigation if needed
+    }
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur-md">
@@ -21,7 +72,7 @@ export function SiteHeader() {
           <p className="truncate">
             Dapper Drop • Style Drops. Smarter Finds.{" "}
             <span className="hidden text-[#4E6075] sm:inline">
-              (Phase 02 UI System &amp; Fixture Preview)
+              Men&apos;s Fashion &amp; Verified Deal Discovery
             </span>
           </p>
           <div className="hidden items-center gap-4 sm:flex">
@@ -117,7 +168,11 @@ export function SiteHeader() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#8FC9F4] px-2.5 text-xs font-semibold text-[#172B40] transition-colors hover:bg-[#66B3ED]"
               >
                 <User className="size-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Account</span>
+                <span className="hidden sm:inline">
+                  {session.authenticated && session.user?.fullName
+                    ? session.user.fullName.split(" ")[0]
+                    : "Account"}
+                </span>
                 <ChevronDown className="hidden size-3 sm:inline" aria-hidden="true" />
               </button>
             </DropdownMenu.Trigger>
@@ -125,9 +180,32 @@ export function SiteHeader() {
               <DropdownMenu.Content
                 align="end"
                 sideOffset={8}
-                className="z-50 w-56 rounded-xl border border-border bg-white p-1.5 shadow-lg"
+                className="z-50 w-60 rounded-xl border border-border bg-white p-1.5 shadow-lg"
               >
-                {ACCOUNT_MENU_LINKS.map((item) => (
+                {session.authenticated && session.user ? (
+                  <div className="mb-1 border-b border-border px-3 py-2">
+                    <p className="truncate text-xs font-bold text-foreground">
+                      {session.user.fullName ?? "Dapper Drop Member"}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {session.user.emailMasked ??
+                        session.user.phoneMasked ??
+                        "Verified account"}
+                    </p>
+                  </div>
+                ) : null}
+                {ACCOUNT_MENU_LINKS.filter((item) => {
+                  if (
+                    session.authenticated &&
+                    (item.href === "/login" || item.href === "/register")
+                  ) {
+                    return false;
+                  }
+                  if (item.href === "/admin" && !session.user?.isAdmin) {
+                    return false;
+                  }
+                  return true;
+                }).map((item) => (
                   <DropdownMenu.Item key={item.href} asChild>
                     <Link
                       href={item.href}
@@ -137,6 +215,18 @@ export function SiteHeader() {
                     </Link>
                   </DropdownMenu.Item>
                 ))}
+                {session.authenticated ? (
+                  <DropdownMenu.Item asChild>
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-border px-3 py-2 text-left text-xs font-semibold text-[#B92D2D] outline-none hover:bg-[#FDEEEE] focus:bg-[#FDEEEE]"
+                    >
+                      <LogOut className="size-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  </DropdownMenu.Item>
+                ) : null}
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>

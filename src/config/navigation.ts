@@ -262,13 +262,14 @@ export const FEATURED_COLLECTION_LINKS = [
 ] as const;
 
 export const ACCOUNT_MENU_LINKS = [
-  { label: "Account Overview", href: "/account" },
-  { label: "Saved Deals", href: "/saved" },
-  { label: "Price History", href: "/history" },
-  { label: "Compare Products", href: "/compare" },
+  { label: "My Profile & Account", href: "/account" },
+  { label: "Saved Deals", href: "/account/saved" },
+  { label: "Recently Viewed", href: "/account/recent" },
+  { label: "Deal Activity", href: "/account/activity" },
+  { label: "Notifications", href: "/account/notifications" },
   { label: "Sign In", href: "/login" },
   { label: "Create Account", href: "/register" },
-  { label: "Admin Console (Private)", href: "/admin" },
+  { label: "Admin Console", href: "/admin" },
 ] as const;
 
 export const MOBILE_BOTTOM_NAV_ITEMS = [

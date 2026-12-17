@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <body
+    style="
+      font-family: Inter, Arial, sans-serif;
+      color: #172b40;
+      background: #f7fafd;
+      padding: 24px;
+    "
+  >
+    <div
+      style="
+        max-width: 520px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #e5edf5;
+        border-radius: 16px;
+        padding: 28px;
+      "
+    >
+      <p
+        style="
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #2c6b9e;
+          margin: 0 0 8px;
+        "
+      >
+        Dapper Drop • Security Verification
+      </p>
+      <h1 style="font-size: 20px; margin: 0 0 12px">Verify your updated email</h1>
+      <p style="font-size: 14px; line-height: 1.6; color: #4e6075; margin: 0 0 20px">
+        Confirm updating your Dapper Drop email address to {{ .NewEmail }} using the
+        6-digit code below.
+      </p>
+      <div
+        style="
+          background: #eaf5ff;
+          border: 1px solid #8fc9f4;
+          border-radius: 12px;
+          padding: 16px;
+          text-align: center;
+          margin-bottom: 20px;
+        "
+      >
+        <span
+          style="
+            font-family: monospace;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 0.25em;
+            color: #172b40;
+          "
+        >
+          {{ .Token }}
+        </span>
+      </div>
+      <p style="margin: 0 0 20px">
+        <a
+          href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change"
+          style="
+            display: inline-block;
+            background: #8fc9f4;
+            color: #172b40;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 10px 18px;
+            border-radius: 10px;
+          "
+        >
+          Confirm New Email
+        </a>
+      </p>
+    </div>
+  </body>
+</html>

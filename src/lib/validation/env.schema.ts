@@ -38,6 +38,7 @@ export const strictPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().trim().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: nonEmptyTrimmed.min(20),
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
 });
 
 /**
@@ -52,6 +53,7 @@ export const bootPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
 });
 
 /**
@@ -74,6 +76,8 @@ export const strictServerEnvSchema = z.object({
   SMS_API_SECRET: optionalNonEmpty,
   SMS_SENDER_ID: optionalNonEmpty,
   CRON_SECRET: nonEmptyTrimmed.min(32),
+  TURNSTILE_SECRET_KEY: optionalNonEmpty,
+  AUTH_CHALLENGE_SECRET: optionalNonEmpty,
 });
 
 /**
@@ -106,6 +110,8 @@ export const bootServerEnvSchema = z.object({
   SMS_API_SECRET: optionalNonEmpty,
   SMS_SENDER_ID: optionalNonEmpty,
   CRON_SECRET: optionalNonEmpty,
+  TURNSTILE_SECRET_KEY: optionalNonEmpty,
+  AUTH_CHALLENGE_SECRET: optionalNonEmpty,
 });
 
 export type StrictPublicEnv = z.infer<typeof strictPublicEnvSchema>;

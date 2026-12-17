@@ -17,10 +17,9 @@ const MAJOR_ROUTES = [
   { path: "/compare", heading: /Compare Deals/i },
   { path: "/saved", heading: /Saved Deals/i },
   { path: "/history", heading: /Price History & Drop Tracker/i },
-  { path: "/account", heading: /Account Workspace/i },
   { path: "/login", heading: /Sign in to Dapper Drop/i },
   { path: "/register", heading: /Create your Dapper Drop account/i },
-  { path: "/admin", heading: /Operations & Merchandising Console/i },
+  { path: "/verify-otp", heading: /Verify 6-digit OTP/i },
 ] as const;
 
 const VIEWPORTS = [
@@ -61,8 +60,8 @@ test.describe("Phase 02 UI System & Multi-Viewport Verification", () => {
         "/deals",
         "/product/brushed-oxford-button-down-sky-blue",
       ]) {
-        await page.goto(path, { waitUntil: "domcontentloaded" });
-        await page.locator("h1").waitFor({ state: "visible" });
+        await page.goto(path);
+        await page.getByRole("heading", { level: 1 }).waitFor({ state: "visible" });
         const overflow = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,

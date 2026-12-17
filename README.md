@@ -71,18 +71,20 @@ For full container details and health-check configuration, see [Docker Deploymen
 
 All environment variables are documented in [`.env.example`](.env.example) and validated via Zod in [`src/lib/validation/env.schema.ts`](src/lib/validation/env.schema.ts).
 
-| Variable                                                                                               | Scope       | Purpose                                                                     |
-| ------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                                                                 | Public      | Canonical site URL (`http://localhost:3000` or `https://dapperdrop.online`) |
-| `NEXT_PUBLIC_SUPABASE_URL`                                                                             | Public      | Supabase project URL                                                        |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                                                        | Public      | Supabase anonymous public key                                               |
-| `NEXT_PUBLIC_GA4_MEASUREMENT_ID`                                                                       | Public      | Optional Google Analytics 4 measurement ID (`G-XXXXXXXXXX`)                 |
-| `SUPABASE_SERVICE_ROLE_KEY`                                                                            | Server-only | Privileged Supabase service-role key (never expose to client)               |
-| `FLIPKART_AFFILIATE_ID`                                                                                | Server-only | Official Flipkart Affiliate tracking ID                                     |
-| `FLIPKART_AFFILIATE_TOKEN`                                                                             | Server-only | Official Flipkart Affiliate API token                                       |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Server-only | Transactional email transport settings                                      |
-| `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_API_SECRET`, `SMS_SENDER_ID`                                       | Server-only | SMS alert provider configuration (`disabled`, `twilio`, `msg91`, `aws-sns`) |
-| `CRON_SECRET`                                                                                          | Server-only | Minimum 32-char secret protecting scheduled sync jobs                       |
+| Variable                                                                                               | Scope       | Purpose                                                                                 |
+| ------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                                                                 | Public      | Canonical site URL (`http://localhost:3000` or `https://dapperdrop.online`)             |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                                             | Public      | Supabase project URL                                                                    |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                                                        | Public      | Supabase anonymous public key                                                           |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID`                                                                       | Public      | Optional Google Analytics 4 measurement ID (`G-XXXXXXXXXX`)                             |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`                                                                       | Public      | Optional Cloudflare Turnstile CAPTCHA site key for OTP forms                            |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                            | Server-only | Privileged Supabase service-role key (never expose to client)                           |
+| `FLIPKART_AFFILIATE_ID`                                                                                | Server-only | Official Flipkart Affiliate tracking ID                                                 |
+| `FLIPKART_AFFILIATE_TOKEN`                                                                             | Server-only | Official Flipkart Affiliate API token                                                   |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Server-only | Dedicated transactional auth/alert SMTP settings (see `docs/security/auth-smtp-sms.md`) |
+| `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_API_SECRET`, `SMS_SENDER_ID`                                       | Server-only | SMS OTP & alert provider credentials (`disabled`, `twilio`, `msg91`, `aws-sns`)         |
+| `TURNSTILE_SECRET_KEY`, `AUTH_CHALLENGE_SECRET`                                                        | Server-only | Turnstile verification secret & HMAC OTP challenge signing secret                       |
+| `CRON_SECRET`                                                                                          | Server-only | Minimum 32-char secret protecting scheduled sync jobs                                   |
 
 > Never commit `.env.local` or real credentials to Git.
 
@@ -118,6 +120,7 @@ npm run build          # Create production Next.js standalone build
 - [Database Data Dictionary](docs/database/data-dictionary.md)
 - [Migrations & Rollback Runbook](docs/database/migrations-and-rollback.md)
 - [System Overview](docs/architecture/system-overview.md)
+- [Authentication, SMTP, SMS & DLT Guide](docs/security/auth-smtp-sms.md)
 - [Technology Decisions](docs/architecture/technology-decisions.md)
 - [Folder Structure](docs/architecture/folder-structure.md)
 - [Local Development Guide](docs/deployment/local-development.md)

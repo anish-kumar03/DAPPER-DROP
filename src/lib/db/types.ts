@@ -29,6 +29,43 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          created_at: string;
+          id: string;
+          reason: string | null;
+          requested_at: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          reason?: string | null;
+          requested_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          reason?: string | null;
+          requested_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       admin_audit_logs: {
         Row: {
           action: string;
@@ -1113,10 +1150,15 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           created_at: string;
+          deletion_reason: string | null;
+          deletion_requested_at: string | null;
           email: string | null;
+          email_verified_at: string | null;
           full_name: string | null;
           id: string;
+          last_sign_in_at: string | null;
           phone_e164: string | null;
+          phone_verified_at: string | null;
           status: string;
           updated_at: string;
         };
@@ -1124,20 +1166,30 @@ export type Database = {
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
+          deletion_reason?: string | null;
+          deletion_requested_at?: string | null;
           email?: string | null;
+          email_verified_at?: string | null;
           full_name?: string | null;
           id: string;
+          last_sign_in_at?: string | null;
           phone_e164?: string | null;
+          phone_verified_at?: string | null;
           status?: string;
           updated_at?: string;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
+          deletion_reason?: string | null;
+          deletion_requested_at?: string | null;
           email?: string | null;
+          email_verified_at?: string | null;
           full_name?: string | null;
           id?: string;
+          last_sign_in_at?: string | null;
           phone_e164?: string | null;
+          phone_verified_at?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -1460,6 +1512,7 @@ export type Database = {
         Returns: boolean;
       };
       is_admin: { Args: { check_user_id?: string }; Returns: boolean };
+      normalize_phone_e164: { Args: { raw_phone: string }; Returns: string };
       search_published_products: {
         Args: {
           category_slug?: string;

@@ -1,6 +1,6 @@
 # Dapper Drop — Entity Relationship Diagram (ERD)
 
-This ERD covers all 31 normalized PostgreSQL tables across Identity, Catalogue, Marketplace, Pricing History, User Activity, Administration, and Content.
+This ERD covers all 32 normalized PostgreSQL tables across Identity, Catalogue, Marketplace, Pricing History, User Activity, Administration, and Content.
 
 ```mermaid
 erDiagram
@@ -12,6 +12,7 @@ erDiagram
     AUTH_USERS ||--o{ RECENTLY_VIEWED : "views"
     AUTH_USERS ||--o{ SEARCH_HISTORY : "searches"
     AUTH_USERS ||--o{ NOTIFICATIONS : "receives"
+    AUTH_USERS ||--o{ ACCOUNT_DELETION_REQUESTS : "requests removal"
 
     CATEGORIES ||--o{ CATEGORIES : "parent hierarchy"
     BRANDS ||--o{ PRODUCTS : "produces"
