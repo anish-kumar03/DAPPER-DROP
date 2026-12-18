@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { SearchPageSkeleton } from "@/components/common/skeletons";
 import { CompareProductsClient } from "@/features/catalog/components/compare-products-client";
+import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/metadata";
 import { getComparisonCatalogData } from "@/services/discovery.service";
 
 export const metadata: Metadata = {
   title: "Compare Deals",
   description:
     "Side-by-side price, discount, specification, rating, and retailer comparison.",
+  robots: NOINDEX_FOLLOW_ROBOTS,
 };
 
 async function CompareContent({

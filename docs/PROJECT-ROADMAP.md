@@ -14,8 +14,8 @@
 | Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync) | Complete     |
 | **Phase 07** | **Live Catalog Search, Discovery, Detail, Compare & Price History Engine**     | **Complete** |
 | **Phase 08** | **Automated Deal Lifecycle, Stock Monitoring, Scheduled Sync & Notifications** | **Complete** |
-| Phase 09     | SMS Price-Drop Delivery (`+91` DLT), Web Push VAPID Activation & Digests       | Planned      |
-| Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                      | Planned      |
+| **Phase 09** | **Technical SEO, Clean URL Architecture, JSON-LD & Editorial Guides CMS**      | **Complete** |
+| Phase 10     | SMS Price-Drop Delivery (`+91` DLT), Web Push VAPID Activation & Digests       | Planned      |
 | Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening     | Planned      |
 | Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`          | Planned      |
 
@@ -66,3 +66,11 @@
 - [x] Transactional email notification engine (`NodemailerSmtpProvider`, `notification-templates.ts`, `notification-dispatch.service.ts`) covering all 5 verified alert types (`PRICE_DROP_ALERT`, `BACK_IN_STOCK`, `NEW_DEAL_ALERT`, `SAVED_PRODUCT_UPDATE`, `DEAL_EXPIRY_REMINDER`), future-ready `PushNotificationProvider`, signed HMAC-SHA256 one-click unsubscribe (`/notifications/unsubscribe`, `/api/notifications/unsubscribe`), quiet-hour/opt-out enforcement, and unverified-deal suppression
 - [x] Private **Admin Automation Panel** (`/admin/automation`, `/api/admin/automation`), Admin CMS editorial label controls (`product-editor-form.tsx`), `/account/privacy` granular opt-in & master unsubscribe controls, honest storefront `"Verification pending"` stale degradation, and conservative Price History tracking span UI (`/history`, `/product/[slug]`)
 - [x] Phase 08 unit (`tests/unit/deal-automation.test.ts`), cron/automation route integration (`tests/integration/cron-and-automation-routes.test.ts`), live Supabase lifecycle/retry/notification DB (`tests/db/supabase-automation-and-notifications.test.ts`), Playwright E2E checks (`tests/e2e/automation-and-lifecycle.spec.ts`), and [Automation, Sync Schedule & Alerting Guide](operations/automation-sync-and-alerts.md)
+
+## Phase 09 Exit Checklist (SEO & Editorial)
+
+- [x] Clean canonical URLs implemented (`/men`, `/men/<dept>`, `/men/<dept>/<category>`, `/brands/[brand]`, `/deals/[bucket]`, `/product/[slug]`, `/guides`, `/guides/[slug]`) with query-free canonicalization (`src/lib/seo/metadata.ts`)
+- [x] Verified-only Schema.org JSON-LD (`Organization`, `WebSite`, `BreadcrumbList`, `CollectionPage`, `Product`, `Offer`, `Article`) via `src/lib/seo/structured-data.ts` and XSS-safe `src/components/seo/json-ld.tsx` (never marks Dapper Drop as merchant for external offers; omits missing/stale availability and ratings)
+- [x] Dynamic XML sitemap (`src/app/sitemap.ts` + `src/lib/seo/sitemap-builder.ts`) and `robots.txt` (`src/app/robots.ts`) excluding `/admin`, `/account`, `/search`, `/saved`, `/compare`, `/go/`, `/api/`, draft/demo/expired products, and future-scheduled guides
+- [x] Editorial Buying Guides CMS (`supabase/migrations/20261218001100_editorial_cms_and_seo.sql`, `src/repositories/editorial.repository.ts`, `src/services/editorial-cms.service.ts`, `/admin/editorial`, `/guides`, `/guides/[slug]`) with scheduled publishing, author metadata, SEO fields, related product cross-links, and 6 starter guides
+- [x] Phase 09 unit (`tests/unit/seo-and-editorial.test.ts`), route/API integration (`tests/integration/editorial-and-seo-routes.test.ts`), DB RLS (`tests/db/supabase-editorial-and-seo.test.ts`), Playwright SEO E2E (`tests/e2e/seo-and-editorial.spec.ts`), and [Technical SEO, Editorial CMS & Search Console Guide](operations/seo-and-editorial-guide.md)

@@ -1,23 +1,30 @@
 import type { MetadataRoute } from "next";
-import { getPublicEnv } from "@/config/env.public";
-import { siteConfig } from "@/config/site";
-
-function getSiteOrigin(): string {
-  try {
-    return getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  } catch {
-    return siteConfig.domain;
-  }
-}
+import { resolveSiteOrigin } from "@/lib/seo/metadata";
 
 export default function robots(): MetadataRoute.Robots {
-  const origin = getSiteOrigin();
+  const origin = resolveSiteOrigin();
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/admin", "/account", "/saved", "/login", "/register"],
+      allow: ["/", "/men", "/deals", "/brands", "/guides", "/product/", "/history"],
+      disallow: [
+        "/api/",
+        "/admin",
+        "/admin/",
+        "/account",
+        "/account/",
+        "/go/",
+        "/login",
+        "/register",
+        "/verify-otp",
+        "/auth/",
+        "/notifications/",
+        "/search",
+        "/saved",
+        "/compare",
+      ],
     },
     sitemap: `${origin}/sitemap.xml`,
+    host: origin,
   };
 }

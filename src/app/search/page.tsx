@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchPageSkeleton } from "@/components/common/skeletons";
 import { CatalogBrowseView } from "@/features/catalog/components/catalog-browse-view";
+import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Search Catalog",
   description:
     "Server-side full-text search across menswear, footwear, accessories, and grooming deals.",
+  robots: NOINDEX_FOLLOW_ROBOTS,
 };
 
 export default function SearchPage({

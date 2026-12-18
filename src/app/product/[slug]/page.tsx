@@ -16,6 +16,7 @@ import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
 import { ProductDetailSkeleton } from "@/components/common/skeletons";
 import { StockBadge } from "@/components/common/stock-badge";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
 import { ProductFeedbackSection } from "@/features/catalog/components/product-feedback-section";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
@@ -27,6 +28,11 @@ import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
 import { classifyDealLabels } from "@/features/deals/utils/deal-classification";
 import { summarizePriceHistory } from "@/features/deals/utils/price-history-analysis";
+import { NOINDEX_NOFOLLOW_ROBOTS, buildPublicPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  buildProductStructuredData,
+} from "@/lib/seo/structured-data";
 import { getStorefrontProductDetail } from "@/services/discovery.service";
 import { formatDiscountLabel, formatMinorUnits } from "@/utils/format";
 
@@ -40,14 +46,20 @@ export async function generateMetadata({
   if (!detail) {
     return {
       title: "Product Unavailable",
+      robots: NOINDEX_NOFOLLOW_ROBOTS,
     };
   }
-  return {
+  const description =
+    detail.item.description ??
+    `${detail.item.brand} ${detail.item.categoryName} deal discovery and verified offer comparison on Dapper Drop.`;
+
+  return buildPublicPageMetadata({
     title: `${detail.item.title} — ${detail.item.brand}`,
-    description:
-      detail.item.description ??
-      `${detail.item.brand} ${detail.item.categoryName} deal discovery and price comparison on Dapper Drop.`,
-  };
+    description,
+    canonicalPath: `/product/${detail.item.slug}`,
+    ogImageUrl: detail.images[0]?.url ?? null,
+    ogImageAlt: detail.images[0]?.altText ?? detail.item.title,
+  });
 }
 
 async function ProductDetailContent({ slug }: { slug: string }) {
@@ -84,25 +96,31 @@ async function ProductDetailContent({ slug }: { slug: string }) {
         ? "Dapper Drop First-Party Catalog Entry"
         : "Manually Curated Deal Record";
 
+  const breadcrumbs = [
+    { label: "Home", href: "/" },
+    { label: "Men", href: "/men" },
+    {
+      label: item.department.charAt(0).toUpperCase() + item.department.slice(1),
+      href: `/men/${item.department}`,
+    },
+    {
+      label: item.categoryName,
+      href: `/men/${item.department}/${item.categorySlug}`,
+    },
+    { label: item.title },
+  ];
+
   return (
     <div className="dd-container space-y-12 py-8">
-      <RecentlyViewedTracker productId={item.id} slug={item.slug} />
-
-      <Breadcrumb
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Men", href: "/men" },
-          {
-            label: item.department.charAt(0).toUpperCase() + item.department.slice(1),
-            href: `/men/${item.department}`,
-          },
-          {
-            label: item.categoryName,
-            href: `/men/${item.department}/${item.categorySlug}`,
-          },
-          { label: item.title },
+      <JsonLd
+        data={[
+          buildBreadcrumbListJsonLd(breadcrumbs, `/product/${item.slug}`),
+          buildProductStructuredData(detail),
         ]}
       />
+      <RecentlyViewedTracker productId={item.id} slug={item.slug} />
+
+      <Breadcrumb items={breadcrumbs} />
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
@@ -131,7 +149,7 @@ async function ProductDetailContent({ slug }: { slug: string }) {
               ))}
               <StockBadge status={item.stockStatus} />
               <Link
-                href={`/search?brand=${encodeURIComponent(item.brandSlug)}`}
+                href={`/brands/${encodeURIComponent(item.brandSlug)}`}
                 className="text-xs font-semibold tracking-wider text-[#4E6075] uppercase hover:text-[#172B40] hover:underline"
               >
                 {item.brand}

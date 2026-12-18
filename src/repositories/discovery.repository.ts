@@ -113,6 +113,7 @@ export interface DiscoveryBrandSummary {
   readonly logoUrl: string | null;
   readonly isFeatured: boolean;
   readonly publishedProductCount: number;
+  readonly seoDescription?: string | null;
 }
 
 export interface DiscoveryHomepageSectionRecord {
@@ -303,19 +304,19 @@ export async function searchDiscoveryProductsDb(
     ratedCountRes,
   ] = await Promise.all([
     client.rpc("search_discovery_products", {
-      search_query: query.q?.trim() || null,
-      department_slug: query.department ?? null,
-      category_slug: query.category ?? null,
-      brand_slug: query.brand ?? null,
-      min_price: query.minPrice ?? null,
-      max_price: query.maxPrice ?? null,
-      min_discount: query.minDiscount ?? null,
-      max_discount: query.maxDiscount ?? null,
-      marketplace_code: query.marketplace ?? null,
+      search_query: query.q?.trim() || undefined,
+      department_slug: query.department ?? undefined,
+      category_slug: query.category ?? undefined,
+      brand_slug: query.brand ?? undefined,
+      min_price: query.minPrice ?? undefined,
+      max_price: query.maxPrice ?? undefined,
+      min_discount: query.minDiscount ?? undefined,
+      max_discount: query.maxDiscount ?? undefined,
+      marketplace_code: query.marketplace ?? undefined,
       availability_filter: query.availability,
-      size_filter: query.size ?? null,
-      color_filter: query.color ?? null,
-      min_rating: query.minRating ?? null,
+      size_filter: query.size ?? undefined,
+      color_filter: query.color ?? undefined,
+      min_rating: query.minRating ?? undefined,
       sort_by: resolveSortForRpc(query.sort),
       result_limit: safeLimit,
       result_offset: offset,
@@ -1422,6 +1423,146 @@ export async function recordProductViewEventDb(
   }
 
   return true;
+}
+
+export async function getBrandSummaryBySlugDb(
+  client: AppSupabaseClient,
+  rawSlug: string,
+  supabaseUrl?: string,
+): Promise<DiscoveryBrandSummary | null> {
+  const cleanSlug = rawSlug.trim().toLowerCase();
+  if (!cleanSlug) {
+    return null;
+  }
+
+  const { data: brand, error } = await client
+    .from("brands")
+    .select("*")
+    .eq("slug", cleanSlug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    throw mapDatabaseError(error, "getBrandSummaryBySlugDb");
+  }
+  if (!brand) {
+    return null;
+  }
+
+  const { count } = await client
+    .from("products")
+    .select("id", { head: true, count: "exact" })
+    .eq("brand_id", brand.id)
+    .eq("publishing_status", "PUBLISHED")
+    .eq("is_demo", false);
+
+  return {
+    id: brand.id,
+    slug: brand.slug,
+    name: brand.name,
+    description: brand.description,
+    seoDescription: brand.seo_description,
+    websiteUrl: brand.website_url,
+    logoUrl: resolveStoragePublicUrl(
+      supabaseUrl,
+      "brand-assets",
+      brand.logo_storage_path,
+    ),
+    isFeatured: brand.is_featured,
+    publishedProductCount: count ?? 0,
+  };
+}
+
+export async function listCrawlableCatalogForSitemapDb(
+  client: AppSupabaseClient,
+): Promise<{
+  products: {
+    slug: string;
+    updatedAt: string;
+    publishingStatus: string;
+    isDemo: boolean;
+    hasNonExpiredOffer: boolean;
+  }[];
+  brands: { slug: string; updatedAt: string; isActive: boolean }[];
+  articles: {
+    slug: string;
+    updatedAt: string;
+    publishedAt: string | null;
+    scheduledFor: string | null;
+    publishingStatus: string;
+  }[];
+}> {
+  const nowIso = new Date().toISOString();
+  const [productsRes, offersRes, brandsRes, articlesRes] = await Promise.all([
+    client
+      .from("products")
+      .select("id, slug, updated_at, publishing_status, is_demo")
+      .eq("publishing_status", "PUBLISHED")
+      .eq("is_demo", false)
+      .order("updated_at", { ascending: false })
+      .limit(2000),
+    client
+      .from("product_offers")
+      .select("product_id, deal_status, offer_expiry, is_active, is_demo")
+      .eq("is_demo", false),
+    client
+      .from("brands")
+      .select("slug, updated_at, is_active")
+      .eq("is_active", true)
+      .limit(1000),
+    client
+      .from("articles")
+      .select("slug, updated_at, published_at, scheduled_for, publishing_status")
+      .eq("publishing_status", "PUBLISHED")
+      .limit(1000),
+  ]);
+
+  const offersByProduct = new Map<string, { total: number; eligible: number }>();
+  const nowMs = Date.parse(nowIso);
+  for (const offer of offersRes.data ?? []) {
+    const existing = offersByProduct.get(offer.product_id) ?? {
+      total: 0,
+      eligible: 0,
+    };
+    existing.total += 1;
+    const expiryMs = offer.offer_expiry ? Date.parse(offer.offer_expiry) : Number.NaN;
+    const notExpired = !Number.isFinite(expiryMs) || expiryMs > nowMs;
+    if (
+      offer.is_active &&
+      notExpired &&
+      (offer.deal_status === "ACTIVE" || offer.deal_status === "NEEDS_VERIFICATION")
+    ) {
+      existing.eligible += 1;
+    }
+    offersByProduct.set(offer.product_id, existing);
+  }
+
+  return {
+    products: (productsRes.data ?? []).map((p) => {
+      const offerStats = offersByProduct.get(p.id);
+      const hasNonExpiredOffer =
+        !offerStats || offerStats.total === 0 || offerStats.eligible > 0;
+      return {
+        slug: p.slug,
+        updatedAt: p.updated_at,
+        publishingStatus: p.publishing_status,
+        isDemo: p.is_demo,
+        hasNonExpiredOffer,
+      };
+    }),
+    brands: (brandsRes.data ?? []).map((b) => ({
+      slug: b.slug,
+      updatedAt: b.updated_at,
+      isActive: b.is_active,
+    })),
+    articles: (articlesRes.data ?? []).map((a) => ({
+      slug: a.slug,
+      updatedAt: a.updated_at,
+      publishedAt: a.published_at,
+      scheduledFor: a.scheduled_for,
+      publishingStatus: a.publishing_status,
+    })),
+  };
 }
 
 export async function listDapperDropFeedbackDb(

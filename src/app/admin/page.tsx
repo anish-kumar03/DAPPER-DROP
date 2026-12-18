@@ -145,6 +145,12 @@ async function AdminOverviewContent() {
               </Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href="/admin/editorial">
+                <LayoutTemplate className="size-4" aria-hidden="true" />
+                Editorial CMS
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/admin/automation">
                 <Activity className="size-4" aria-hidden="true" />
                 Automation Panel

@@ -320,6 +320,46 @@ export const upsertBannerSchema = z
     }
   });
 
+export const upsertEditorialCategorySchema = z.object({
+  id: uuidSchema.optional(),
+  slug: slugSchema,
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(400).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(500).default(50),
+});
+
+export const articleRelatedProductInputSchema = z.object({
+  productId: uuidSchema,
+  sortOrder: z.number().int().min(0).max(100).default(0),
+  editorNote: z.string().trim().max(240).nullable().optional(),
+});
+
+export const upsertArticleSchema = z.object({
+  id: uuidSchema.optional(),
+  slug: slugSchema,
+  title: z.string().trim().min(4).max(180),
+  excerpt: z.string().trim().max(420).nullable().optional(),
+  bodyMarkdown: z.string().trim().min(40).max(40_000),
+  articleCategoryId: uuidSchema.nullable().optional(),
+  coverStorageBucket: z.enum(["editorial-media"]).nullable().optional(),
+  coverStoragePath: z.string().trim().max(320).nullable().optional(),
+  coverImageAlt: z.string().trim().max(200).nullable().optional(),
+  externalCoverUrl: safeExternalUrlSchema.nullable().optional(),
+  authorName: z.string().trim().min(2).max(100).default("Dapper Drop Editorial Desk"),
+  authorRole: z.string().trim().max(100).nullable().optional(),
+  authorBio: z.string().trim().max(400).nullable().optional(),
+  seoTitle: z.string().trim().max(120).nullable().optional(),
+  seoDescription: z.string().trim().max(260).nullable().optional(),
+  canonicalUrl: safeExternalUrlSchema.nullable().optional(),
+  readingTimeMinutes: z.number().int().min(1).max(60).default(5),
+  relatedDepartment: departmentSchema.nullable().optional(),
+  isFeatured: z.boolean().default(false),
+  publishingStatus: publishingStatusSchema.default("DRAFT"),
+  publishedAt: z.string().datetime().nullable().optional(),
+  scheduledFor: z.string().datetime().nullable().optional(),
+  relatedProducts: z.array(articleRelatedProductInputSchema).max(12).default([]),
+});
+
 export const createAdminAuditLogSchema = z.object({
   actorUserId: uuidSchema.nullable().optional(),
   action: z.string().trim().min(1).max(120),
@@ -345,6 +385,13 @@ export type SaveProductInput = z.infer<typeof saveProductSchema>;
 export type UpsertMarketplaceInput = z.input<typeof upsertMarketplaceSchema>;
 export type UpsertHomepageSectionInput = z.infer<typeof upsertHomepageSectionSchema>;
 export type UpsertBannerInput = z.infer<typeof upsertBannerSchema>;
+export type UpsertEditorialCategoryInput = z.infer<
+  typeof upsertEditorialCategorySchema
+>;
+export type ArticleRelatedProductInput = z.infer<
+  typeof articleRelatedProductInputSchema
+>;
+export type UpsertArticleInput = z.infer<typeof upsertArticleSchema>;
 export type CreateAdminAuditLogInput = z.input<typeof createAdminAuditLogSchema>;
 export type CreateDapperDropFeedbackInput = z.input<
   typeof createDapperDropFeedbackSchema

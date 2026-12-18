@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  BookOpen,
   ClipboardList,
   FolderTree,
   LayoutDashboard,
@@ -25,6 +26,7 @@ const ADMIN_NAV_LINKS = [
   { label: "Categories", href: "/admin/categories", icon: FolderTree, exact: true },
   { label: "Brands", href: "/admin/brands", icon: Tag, exact: true },
   { label: "Homepage CMS", href: "/admin/homepage", icon: LayoutTemplate, exact: true },
+  { label: "Editorial", href: "/admin/editorial", icon: BookOpen, exact: true },
   { label: "Integrations", href: "/admin/integrations", icon: Plug, exact: true },
   { label: "Automation", href: "/admin/automation", icon: RefreshCw, exact: true },
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, exact: true },

@@ -64,8 +64,18 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/deals/under-999" className="hover:text-foreground">
+                  Under ₹999 Deals
+                </Link>
+              </li>
+              <li>
                 <Link href="/brands" className="hover:text-foreground">
                   Featured Brands
+                </Link>
+              </li>
+              <li>
+                <Link href="/guides" className="hover:text-foreground">
+                  Buying Guides
                 </Link>
               </li>
               <li>

@@ -50,6 +50,8 @@ erDiagram
     PRODUCT_OFFERS ||--o{ OUTBOUND_CLICKS : "target offer"
 
     ARTICLE_CATEGORIES ||--o{ ARTICLES : "groups"
+    ARTICLES ||--o{ ARTICLE_RELATED_PRODUCTS : "references"
+    PRODUCTS ||--o{ ARTICLE_RELATED_PRODUCTS : "featured in"
 ```
 
 ## Storage Buckets

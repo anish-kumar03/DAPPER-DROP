@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/common/breadcrumb";
 import { Pagination } from "@/components/common/pagination";
+import { JsonLd } from "@/components/seo/json-ld";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
 import {
   DesktopFilterSidebar,
@@ -15,6 +16,10 @@ import {
 } from "@/features/catalog/utils/catalog-query";
 import { getOptionalAuthContext } from "@/lib/auth/session";
 import {
+  buildBreadcrumbListJsonLd,
+  buildCollectionPageJsonLd,
+} from "@/lib/seo/structured-data";
+import {
   getPopularSearches,
   searchStorefrontCatalog,
 } from "@/services/discovery.service";
@@ -26,6 +31,9 @@ interface CatalogBrowseViewProps {
   basePath: string;
   department?: StorefrontDepartment;
   forcedCategory?: string;
+  forcedBrand?: string;
+  forcedMaxPrice?: number;
+  forcedMinDiscount?: number;
   breadcrumbs: readonly BreadcrumbItem[];
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   showPopularSearches?: boolean;
@@ -38,13 +46,22 @@ export async function CatalogBrowseView({
   basePath,
   department,
   forcedCategory,
+  forcedBrand,
+  forcedMaxPrice,
+  forcedMinDiscount,
   breadcrumbs,
   searchParams,
   showPopularSearches = false,
   recordSearchHistory = false,
 }: CatalogBrowseViewProps) {
   const resolvedParams = await searchParams;
-  const parsed = parseCatalogQueryParams(resolvedParams, department, forcedCategory);
+  const rawParsed = parseCatalogQueryParams(resolvedParams, department, forcedCategory);
+  const parsed = {
+    ...rawParsed,
+    ...(forcedBrand ? { brand: forcedBrand } : {}),
+    ...(forcedMaxPrice !== undefined ? { maxPrice: forcedMaxPrice } : {}),
+    ...(forcedMinDiscount !== undefined ? { minDiscount: forcedMinDiscount } : {}),
+  };
 
   const session = recordSearchHistory ? await getOptionalAuthContext() : null;
   const [searchResponse, popularTerms] = await Promise.all([
@@ -61,11 +78,20 @@ export async function CatalogBrowseView({
   const querySummary: Record<string, string | undefined> = {
     q: parsed.q,
     category: forcedCategory ? undefined : parsed.category,
-    brand: parsed.brand,
+    brand: forcedBrand ? undefined : parsed.brand,
     minPrice: parsed.minPrice !== undefined ? String(parsed.minPrice) : undefined,
-    maxPrice: parsed.maxPrice !== undefined ? String(parsed.maxPrice) : undefined,
+    maxPrice:
+      forcedMaxPrice !== undefined
+        ? undefined
+        : parsed.maxPrice !== undefined
+          ? String(parsed.maxPrice)
+          : undefined,
     minDiscount:
-      parsed.minDiscount !== undefined ? String(parsed.minDiscount) : undefined,
+      forcedMinDiscount !== undefined
+        ? undefined
+        : parsed.minDiscount !== undefined
+          ? String(parsed.minDiscount)
+          : undefined,
     maxDiscount:
       parsed.maxDiscount !== undefined ? String(parsed.maxDiscount) : undefined,
     marketplace: parsed.marketplace,
@@ -79,8 +105,22 @@ export async function CatalogBrowseView({
         : undefined,
   };
 
+  const emitSeoSchemas = basePath !== "/search";
+
   return (
     <div className="dd-container space-y-6 py-8">
+      {emitSeoSchemas ? (
+        <JsonLd
+          data={[
+            buildBreadcrumbListJsonLd(breadcrumbs, basePath),
+            buildCollectionPageJsonLd({
+              name: title,
+              description,
+              path: basePath,
+            }),
+          ]}
+        />
+      ) : null}
       <Breadcrumb items={breadcrumbs} />
 
       <header className="space-y-3 rounded-2xl border border-border bg-card p-6 sm:p-8">

@@ -76,6 +76,9 @@ export function SiteHeader() {
             </span>
           </p>
           <div className="hidden items-center gap-4 sm:flex">
+            <Link href="/guides" className="hover:underline">
+              Buying Guides
+            </Link>
             <Link href="/compare" className="hover:underline">
               Compare
             </Link>

@@ -123,6 +123,7 @@ npm run build          # Create production Next.js standalone build
 - [Discovery & Search Engine Guide](docs/architecture/discovery-search-engine.md)
 - [Flipkart Affiliate Integration Guide](docs/integrations/flipkart-affiliate.md)
 - [Automation, Sync Schedule & Alerting Guide](docs/operations/automation-sync-and-alerts.md)
+- [Technical SEO, Editorial CMS & Search Console Guide](docs/operations/seo-and-editorial-guide.md)
 - [Authentication, SMTP, SMS & DLT Guide](docs/security/auth-smtp-sms.md)
 - [Technology Decisions](docs/architecture/technology-decisions.md)
 - [Folder Structure](docs/architecture/folder-structure.md)

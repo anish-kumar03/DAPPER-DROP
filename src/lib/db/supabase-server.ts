@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { getRuntimeSupabasePublicConfig } from "@/config/env.server";
@@ -15,6 +16,27 @@ import { ConfigurationError } from "@/utils/errors";
  */
 export function isSupabaseAuthConfigured(): boolean {
   return getRuntimeSupabasePublicConfig() !== null;
+}
+
+/**
+ * Creates a cookie-less anonymous Supabase client constrained by PostgreSQL RLS
+ * for stateless public read routes such as `/sitemap.xml` and metadata generation.
+ */
+export function createSupabasePublicReadClient() {
+  const config = getRuntimeSupabasePublicConfig();
+  if (!config) {
+    throw new ConfigurationError(
+      "Missing or invalid Supabase runtime URL or anonymous key.",
+    );
+  }
+
+  return createClient<Database>(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
 }
 
 /**

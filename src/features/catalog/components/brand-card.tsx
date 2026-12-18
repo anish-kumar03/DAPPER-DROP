@@ -30,7 +30,7 @@ export function BrandCard({ brand }: BrandCardProps) {
 
   return (
     <Link
-      href={`/search?brand=${encodeURIComponent(item.slug)}`}
+      href={`/brands/${encodeURIComponent(item.slug)}`}
       className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8FC9F4] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="space-y-2">

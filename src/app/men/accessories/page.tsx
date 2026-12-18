@@ -2,12 +2,14 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchPageSkeleton } from "@/components/common/skeletons";
 import { CatalogBrowseView } from "@/features/catalog/components/catalog-browse-view";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicPageMetadata({
   title: "Men's Accessories",
   description:
     "Explore belts, wallets, watches, ties, bags, and polarized sunglasses curated for daily carry.",
-};
+  canonicalPath: "/men/accessories",
+});
 
 export default function AccessoriesPage({
   searchParams,

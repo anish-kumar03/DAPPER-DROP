@@ -1,31 +1,41 @@
 import type { MetadataRoute } from "next";
-import { getPublicEnv } from "@/config/env.public";
-import { siteConfig } from "@/config/site";
+import { DEMO_FIXTURE_BRANDS } from "@/features/catalog/data/fixtures";
+import { STARTER_EDITORIAL_GUIDES } from "@/features/editorial/data/starter-guides";
+import {
+  createSupabasePublicReadClient,
+  isSupabaseAuthConfigured,
+} from "@/lib/db/supabase-server";
+import { resolveSiteOrigin } from "@/lib/seo/metadata";
+import { buildSitemapEntries } from "@/lib/seo/sitemap-builder";
+import { discoveryRepository } from "@/repositories";
 
-function getSiteOrigin(): string {
-  try {
-    return getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  } catch {
-    return siteConfig.domain;
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const origin = resolveSiteOrigin();
+
+  if (!isSupabaseAuthConfigured()) {
+    return buildSitemapEntries({
+      origin,
+      brands: DEMO_FIXTURE_BRANDS.map((b) => ({ slug: b.slug, isActive: true })),
+      articles: STARTER_EDITORIAL_GUIDES.map((g) => ({
+        slug: g.slug,
+        updatedAt: g.updatedAt,
+        publishedAt: g.publishedAt,
+        publishingStatus: "PUBLISHED",
+      })),
+    });
   }
-}
 
-const INDEXABLE_ROUTES = [
-  "/",
-  "/men",
-  "/men/clothing",
-  "/men/shoes",
-  "/men/accessories",
-  "/men/grooming",
-  "/deals",
-  "/brands",
-] as const;
-
-export default function sitemap(): MetadataRoute.Sitemap {
-  const origin = getSiteOrigin();
-  return INDEXABLE_ROUTES.map((route) => ({
-    url: `${origin}${route}`,
-    changeFrequency: "daily",
-    priority: route === "/" ? 1 : 0.8,
-  }));
+  try {
+    const client = createSupabasePublicReadClient();
+    const crawlable =
+      await discoveryRepository.listCrawlableCatalogForSitemapDb(client);
+    return buildSitemapEntries({
+      origin,
+      products: crawlable.products,
+      brands: crawlable.brands,
+      articles: crawlable.articles,
+    });
+  } catch {
+    return buildSitemapEntries({ origin });
+  }
 }

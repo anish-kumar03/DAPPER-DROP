@@ -3,19 +3,38 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { CampaignBanner } from "@/components/common/campaign-banner";
+import { JsonLd } from "@/components/seo/json-ld";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
 import { CategoryTile } from "@/features/catalog/components/category-tile";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  buildCollectionPageJsonLd,
+} from "@/lib/seo/structured-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicPageMetadata({
   title: "Men's Departments",
   description:
-    "Explore Clothing, Shoes, Accessories, and Grooming departments across Dapper Drop.",
-};
+    "Explore Clothing, Shoes, Accessories, and Grooming departments across 34 curated categories on Dapper Drop.",
+  canonicalPath: "/men",
+});
 
 export default function MenHubPage() {
+  const breadcrumbs = [{ label: "Home", href: "/" }, { label: "Men" }];
   return (
     <div className="dd-container space-y-10 py-6 sm:py-10">
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Men" }]} />
+      <JsonLd
+        data={[
+          buildBreadcrumbListJsonLd(breadcrumbs, "/men"),
+          buildCollectionPageJsonLd({
+            name: "Men's Departments Directory",
+            description:
+              "Browse all 34 curated categories across Clothing, Footwear, Accessories, and Grooming.",
+            path: "/men",
+          }),
+        ]}
+      />
+      <Breadcrumb items={breadcrumbs} />
 
       <CampaignBanner
         eyebrow="Men's Directory • 34 Categories"

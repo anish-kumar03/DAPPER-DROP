@@ -73,22 +73,24 @@ async function SubcategoryBrowseContent({
 
           <div className="mt-5 border-t border-border/70 pt-4">
             <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Related Price Collections
+              Related Price Collections &amp; Guides
             </h3>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {BUDGET_COLLECTIONS.map((bucket) => (
                 <Link
                   key={bucket.id}
-                  href={`/men/${department}/${categorySlug}?${
-                    "maxPriceInr" in bucket
-                      ? `maxPrice=${bucket.maxPriceInr}`
-                      : `minDiscount=${bucket.minDiscountPercent}`
-                  }`}
+                  href={bucket.href}
                   className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:border-[#8FC9F4] hover:bg-[#EAF5FF]"
                 >
-                  {subcategory.name} • {bucket.title}
+                  {bucket.title}
                 </Link>
               ))}
+              <Link
+                href="/guides"
+                className="rounded-lg border border-[#8FC9F4]/60 bg-[#EAF5FF] px-3 py-1.5 text-xs font-semibold text-[#172B40] hover:bg-[#8FC9F4]/40"
+              >
+                Read Buying Guides
+              </Link>
             </div>
           </div>
         </div>

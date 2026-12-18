@@ -47,7 +47,7 @@ export const HOMEPAGE_SECTIONS: readonly HomepageSectionConfig[] = [
     title: "Trending Shirts",
     subtitle: "Oxford button-downs, breathable linen, and crisp workwear overshirts.",
     ctaLabel: "Shop Shirts",
-    ctaHref: "/men/clothing?category=shirts",
+    ctaHref: "/men/clothing/shirts",
     maxItems: 4,
   },
   {
@@ -58,7 +58,7 @@ export const HOMEPAGE_SECTIONS: readonly HomepageSectionConfig[] = [
     title: "T-shirts and everyday essentials",
     subtitle: "Heavyweight crewnecks, polos, and breathable everyday layers.",
     ctaLabel: "Shop Essentials",
-    ctaHref: "/men/clothing?category=t-shirts",
+    ctaHref: "/men/clothing/t-shirts",
     maxItems: 4,
   },
   {
@@ -70,7 +70,7 @@ export const HOMEPAGE_SECTIONS: readonly HomepageSectionConfig[] = [
     subtitle:
       "Clean tapered silhouettes built for office, weekend, and travel rotation.",
     ctaLabel: "Shop Bottoms",
-    ctaHref: "/men/clothing?category=jeans",
+    ctaHref: "/men/clothing/jeans",
     maxItems: 4,
   },
   {
@@ -92,7 +92,7 @@ export const HOMEPAGE_SECTIONS: readonly HomepageSectionConfig[] = [
     title: "Formal footwear",
     subtitle: "Oxfords, penny loafers, and Goodyear-inspired dress silhouettes.",
     ctaLabel: "Shop Formal Shoes",
-    ctaHref: "/men/shoes?category=formal-shoes",
+    ctaHref: "/men/shoes/formal-shoes",
     maxItems: 4,
   },
   {
@@ -154,12 +154,12 @@ export const HOMEPAGE_SECTIONS: readonly HomepageSectionConfig[] = [
     id: "editorial-collections",
     order: 14,
     enabled: true,
-    eyebrow: "Section N • Campaign Lookbooks",
+    eyebrow: "Section N • Campaign Lookbooks & Guides",
     title: "Editorial style collections",
     subtitle:
-      "AI-generated campaign moodboards separate from marketplace product imagery.",
-    ctaLabel: "Explore Men's Hub",
-    ctaHref: "/men",
+      "AI-generated campaign moodboards paired with independent menswear buying guides.",
+    ctaLabel: "Explore Buying Guides",
+    ctaHref: "/guides",
   },
   {
     id: "newsletter",

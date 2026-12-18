@@ -3,17 +3,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { ProductGridSkeleton } from "@/components/common/skeletons";
+import { JsonLd } from "@/components/seo/json-ld";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
 import { RecentlyViewedStrip } from "@/features/catalog/components/recently-viewed-strip";
 import { summarizePriceHistory } from "@/features/deals/utils/price-history-analysis";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
+import { buildBreadcrumbListJsonLd } from "@/lib/seo/structured-data";
 import { getPriceHistoryFeed } from "@/services/discovery.service";
 import { formatMinorUnits } from "@/utils/format";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicPageMetadata({
   title: "Price History & Deal Ledger",
   description:
-    "Verified price observations, discount shifts, and recently viewed items.",
-};
+    "Verified price observations, discount shifts, and tracked observation windows across Dapper Drop.",
+  canonicalPath: "/history",
+});
 
 async function PriceHistoryContent() {
   const { dataMode, entries } = await getPriceHistoryFeed(25);
@@ -26,9 +30,12 @@ async function PriceHistoryContent() {
     null,
   );
 
+  const breadcrumbs = [{ label: "Home", href: "/" }, { label: "Price History" }];
+
   return (
     <div className="dd-container space-y-8 py-8">
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Price History" }]} />
+      <JsonLd data={buildBreadcrumbListJsonLd(breadcrumbs, "/history")} />
+      <Breadcrumb items={breadcrumbs} />
 
       <header className="space-y-3 rounded-2xl border border-border bg-card p-6 sm:p-8">
         <span className="inline-flex rounded-full border border-[#8FC9F4]/60 bg-[#EAF5FF] px-3 py-1 text-[11px] font-semibold text-[#172B40] uppercase">

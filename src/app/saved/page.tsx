@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { SavedDealsClient } from "@/features/saved/components/saved-deals-client";
+import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Saved Deals",
   description:
     "Review saved men's fashion, footwear, and grooming deals on Dapper Drop.",
+  robots: NOINDEX_FOLLOW_ROBOTS,
 };
 
 export default function SavedPage() {

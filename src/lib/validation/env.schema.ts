@@ -39,6 +39,7 @@ export const strictPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: nonEmptyTrimmed.min(20),
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
 });
 
 /**
@@ -54,6 +55,7 @@ export const bootPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
 });
 
 /**

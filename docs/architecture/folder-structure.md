@@ -29,14 +29,15 @@
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
-│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, integrations, automation, analytics, audit-logs, users)
+│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, editorial, homepage, integrations, automation, analytics, audit-logs, users)
 │   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations, `/api/cron/*`, `/api/notifications/unsubscribe` & `/api/admin/*` endpoints
 │   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
 │   │   ├── go/[offerId]/          # Validated click-tracking outbound affiliate redirect handler
 │   │   ├── notifications/unsubscribe/ # Signed one-click email alert opt-out landing route
-│   │   ├── brands/                # Brand directory route
+│   │   ├── brands/                # Brand directory & clean /brands/[brand] landing pages
 │   │   ├── compare/               # Side-by-side product comparison workspace
-│   │   ├── deals/                 # Filterable deals discovery route
+│   │   ├── deals/                 # Clean /deals & /deals/[bucket] landing pages (under-499, under-999, 40-percent-off)
+│   │   ├── guides/                # Editorial buying guides index (/guides) & article detail (/guides/[slug])
 │   │   ├── history/               # Price history & drop tracker UI shell
 │   │   ├── login/ & register/     # Passwordless Email OTP & Indian +91 Mobile OTP forms
 │   │   ├── men/                   # Men's hub + department routes + indexable `/men/<dept>/<category>` pages
@@ -52,7 +53,7 @@
 │   │   └── globals.css            # Brand tokens, Inter scale, and Tailwind v4 theme variables
 │   ├── components/
 │   │   ├── common/                # BrandLogo, SearchBar, PriceDisplay, DealBadge, RatingDisplay, StockBadge, Breadcrumb, Pagination, ToastProvider, Skeletons, EmptyState, ErrorFallback
-│   │   ├── layout/                # SiteHeader, DesktopMegaMenu, MobileNavDrawer, MobileBottomNav, SiteFooter
+│   │   ├── seo/                   # Safe JSON-LD script renderer component (JsonLd)
 │   │   └── ui/                    # shadcn/ui + Radix primitives (Button, Card, Badge, Input, Modal, Drawer)
 │   ├── config/                    # Site metadata, theme tokens, navigation taxonomy, editable homepage config, env loaders
 │   ├── features/

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
 import { SubcategoryBrowsePage } from "@/features/catalog/components/subcategory-browse-page";
-import { findSubcategoryMeta } from "@/services/discovery.service";
+import { buildSubcategorySeoMetadata } from "@/lib/seo/metadata";
 
 export function generateStaticParams() {
   const group = STOREFRONT_CATEGORIES.find((g) => g.slug === "accessories");
@@ -16,14 +16,7 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await params;
-  const matched = findSubcategoryMeta("accessories", category);
-  if (!matched) {
-    return { title: "Accessories Category" };
-  }
-  return {
-    title: `Men's ${matched.subcategory.name}`,
-    description: matched.subcategory.description,
-  };
+  return buildSubcategorySeoMetadata("accessories", category);
 }
 
 export default function AccessoriesSubcategoryPage({

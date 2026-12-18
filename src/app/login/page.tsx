@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { AuthFormCard } from "@/features/auth/components/auth-form-card";
+import { NOINDEX_NOFOLLOW_ROBOTS } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   title: "Sign In",
   description:
     "Passwordless Email OTP and Indian +91 Mobile OTP sign-in for Dapper Drop.",
+  robots: NOINDEX_NOFOLLOW_ROBOTS,
 };
 
 export default function LoginPage() {

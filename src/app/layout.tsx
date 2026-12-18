@@ -5,8 +5,11 @@ import { ToastProvider } from "@/components/common/toast-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPublicEnv } from "@/config/env.public";
 import { siteConfig } from "@/config/site";
+import { INDEX_FOLLOW_ROBOTS, resolveSiteOrigin } from "@/lib/seo/metadata";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from "@/lib/seo/structured-data";
 import { SavedDealsProvider } from "@/features/saved/saved-deals-context";
 import "./globals.css";
 
@@ -30,6 +33,14 @@ function resolveMetadataBase(): URL {
   }
 }
 
+function resolveGoogleVerificationToken(): string | undefined {
+  try {
+    return getPublicEnv().NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+  } catch {
+    return undefined;
+  }
+}
+
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: {
@@ -38,6 +49,19 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
+  category: "shopping",
+  keywords: [
+    "men's fashion deals India",
+    "men's oxford shirts",
+    "everyday leather sneakers",
+    "men's skincare & SPF",
+    "menswear price tracker",
+    "Dapper Drop",
+  ],
+  robots: INDEX_FOLLOW_ROBOTS,
+  verification: {
+    google: resolveGoogleVerificationToken(),
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -47,6 +71,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    locale: "en_IN",
     siteName: siteConfig.name,
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
@@ -63,6 +88,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const siteOrigin = resolveSiteOrigin();
   return (
     <html
       lang="en"
@@ -70,6 +96,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+        <JsonLd
+          data={[buildOrganizationJsonLd(siteOrigin), buildWebSiteJsonLd(siteOrigin)]}
+        />
         <SavedDealsProvider>
           <ToastProvider>
             <a

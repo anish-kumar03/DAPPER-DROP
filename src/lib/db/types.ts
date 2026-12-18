@@ -131,18 +131,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      article_related_products: {
+        Row: {
+          article_id: string;
+          created_at: string;
+          editor_note: string | null;
+          product_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          article_id: string;
+          created_at?: string;
+          editor_note?: string | null;
+          product_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          article_id?: string;
+          created_at?: string;
+          editor_note?: string | null;
+          product_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "article_related_products_article_id_fkey";
+            columns: ["article_id"];
+            isOneToOne: false;
+            referencedRelation: "articles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "article_related_products_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       articles: {
         Row: {
           article_category_id: string | null;
+          author_bio: string | null;
           author_id: string | null;
+          author_name: string;
+          author_role: string | null;
           body_markdown: string;
+          canonical_url: string | null;
+          cover_image_alt: string | null;
           cover_storage_bucket: string | null;
           cover_storage_path: string | null;
           created_at: string;
           excerpt: string | null;
+          external_cover_url: string | null;
           id: string;
+          is_featured: boolean;
           published_at: string | null;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
+          reading_time_minutes: number;
+          related_department: string | null;
+          scheduled_for: string | null;
+          seo_description: string | null;
+          seo_title: string | null;
           slug: string;
           title: string;
           updated_at: string;
@@ -150,30 +202,54 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           article_category_id?: string | null;
+          author_bio?: string | null;
           author_id?: string | null;
+          author_name?: string;
+          author_role?: string | null;
           body_markdown: string;
+          canonical_url?: string | null;
+          cover_image_alt?: string | null;
           cover_storage_bucket?: string | null;
           cover_storage_path?: string | null;
           created_at?: string;
           excerpt?: string | null;
+          external_cover_url?: string | null;
           id?: string;
+          is_featured?: boolean;
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
+          reading_time_minutes?: number;
+          related_department?: string | null;
+          scheduled_for?: string | null;
+          seo_description?: string | null;
+          seo_title?: string | null;
           slug: string;
           title: string;
           updated_at?: string;
         };
         Update: {
           article_category_id?: string | null;
+          author_bio?: string | null;
           author_id?: string | null;
+          author_name?: string;
+          author_role?: string | null;
           body_markdown?: string;
+          canonical_url?: string | null;
+          cover_image_alt?: string | null;
           cover_storage_bucket?: string | null;
           cover_storage_path?: string | null;
           created_at?: string;
           excerpt?: string | null;
+          external_cover_url?: string | null;
           id?: string;
+          is_featured?: boolean;
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
+          reading_time_minutes?: number;
+          related_department?: string | null;
+          scheduled_for?: string | null;
+          seo_description?: string | null;
+          seo_title?: string | null;
           slug?: string;
           title?: string;
           updated_at?: string;
@@ -310,6 +386,7 @@ export type Database = {
           is_featured: boolean;
           logo_storage_path: string | null;
           name: string;
+          seo_description: string | null;
           slug: string;
           updated_at: string;
           website_url: string | null;
@@ -323,6 +400,7 @@ export type Database = {
           is_featured?: boolean;
           logo_storage_path?: string | null;
           name: string;
+          seo_description?: string | null;
           slug: string;
           updated_at?: string;
           website_url?: string | null;
@@ -335,6 +413,7 @@ export type Database = {
           is_featured?: boolean;
           logo_storage_path?: string | null;
           name?: string;
+          seo_description?: string | null;
           slug?: string;
           updated_at?: string;
           website_url?: string | null;
@@ -353,6 +432,7 @@ export type Database = {
           is_active: boolean;
           name: string;
           parent_id: string | null;
+          seo_description: string | null;
           slug: string;
           sort_order: number;
           updated_at: string;
@@ -369,6 +449,7 @@ export type Database = {
           is_active?: boolean;
           name: string;
           parent_id?: string | null;
+          seo_description?: string | null;
           slug: string;
           sort_order?: number;
           updated_at?: string;
@@ -384,6 +465,7 @@ export type Database = {
           is_active?: boolean;
           name?: string;
           parent_id?: string | null;
+          seo_description?: string | null;
           slug?: string;
           sort_order?: number;
           updated_at?: string;
@@ -394,6 +476,48 @@ export type Database = {
             columns: ["parent_id"];
             isOneToOne: false;
             referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dapper_drop_product_feedback: {
+        Row: {
+          comment: string;
+          created_at: string;
+          fit_feedback: string;
+          id: string;
+          product_id: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment: string;
+          created_at?: string;
+          fit_feedback?: string;
+          id?: string;
+          product_id: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          comment?: string;
+          created_at?: string;
+          fit_feedback?: string;
+          id?: string;
+          product_id?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dapper_drop_product_feedback_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
             referencedColumns: ["id"];
           },
         ];
@@ -460,48 +584,6 @@ export type Database = {
           },
         ];
       };
-      dapper_drop_product_feedback: {
-        Row: {
-          comment: string;
-          created_at: string;
-          fit_feedback: string;
-          id: string;
-          product_id: string;
-          status: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          comment: string;
-          created_at?: string;
-          fit_feedback?: string;
-          id?: string;
-          product_id: string;
-          status?: string;
-          updated_at?: string;
-          user_id: string;
-        };
-        Update: {
-          comment?: string;
-          created_at?: string;
-          fit_feedback?: string;
-          id?: string;
-          product_id?: string;
-          status?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "dapper_drop_product_feedback_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       editorial_collections: {
         Row: {
           cover_storage_bucket: string | null;
@@ -550,6 +632,55 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      external_product_identifiers: {
+        Row: {
+          canonical_url: string | null;
+          created_at: string;
+          external_product_id: string;
+          external_sku: string | null;
+          id: string;
+          marketplace_id: string;
+          product_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          canonical_url?: string | null;
+          created_at?: string;
+          external_product_id: string;
+          external_sku?: string | null;
+          id?: string;
+          marketplace_id: string;
+          product_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          canonical_url?: string | null;
+          created_at?: string;
+          external_product_id?: string;
+          external_sku?: string | null;
+          id?: string;
+          marketplace_id?: string;
+          product_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_product_identifiers_marketplace_id_fkey";
+            columns: ["marketplace_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "external_product_identifiers_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       external_product_reviews: {
         Row: {
@@ -602,55 +733,6 @@ export type Database = {
           },
           {
             foreignKeyName: "external_product_reviews_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      external_product_identifiers: {
-        Row: {
-          canonical_url: string | null;
-          created_at: string;
-          external_product_id: string;
-          external_sku: string | null;
-          id: string;
-          marketplace_id: string;
-          product_id: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          canonical_url?: string | null;
-          created_at?: string;
-          external_product_id: string;
-          external_sku?: string | null;
-          id?: string;
-          marketplace_id: string;
-          product_id: string;
-          updated_at?: string;
-        };
-        Update: {
-          canonical_url?: string | null;
-          created_at?: string;
-          external_product_id?: string;
-          external_sku?: string | null;
-          id?: string;
-          marketplace_id?: string;
-          product_id?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "external_product_identifiers_marketplace_id_fkey";
-            columns: ["marketplace_id"];
-            isOneToOne: false;
-            referencedRelation: "marketplaces";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "external_product_identifiers_product_id_fkey";
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
@@ -717,7 +799,29 @@ export type Database = {
           sync_log_id?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "failed_sync_jobs_job_run_id_fkey";
+            columns: ["job_run_id"];
+            isOneToOne: false;
+            referencedRelation: "automation_job_runs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "failed_sync_jobs_marketplace_id_fkey";
+            columns: ["marketplace_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "failed_sync_jobs_sync_log_id_fkey";
+            columns: ["sync_log_id"];
+            isOneToOne: false;
+            referencedRelation: "sync_logs";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       homepage_sections: {
         Row: {
@@ -934,7 +1038,22 @@ export type Database = {
           title?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "notifications_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "product_offers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       operational_alerts: {
         Row: {
@@ -2001,6 +2120,14 @@ export type Database = {
           search_count: number;
         }[];
       };
+      get_product_popularity_score: {
+        Args: { target_product_id: string };
+        Returns: number;
+      };
+      get_product_trending_score: {
+        Args: { target_product_id: string };
+        Returns: number;
+      };
       has_role: {
         Args: {
           check_user_id?: string;
@@ -2012,22 +2139,22 @@ export type Database = {
       normalize_phone_e164: { Args: { raw_phone: string }; Returns: string };
       search_discovery_products: {
         Args: {
-          availability_filter?: string | null;
-          brand_slug?: string | null;
-          category_slug?: string | null;
-          color_filter?: string | null;
-          department_slug?: string | null;
-          marketplace_code?: string | null;
-          max_discount?: number | null;
-          max_price?: number | null;
-          min_discount?: number | null;
-          min_price?: number | null;
-          min_rating?: number | null;
-          result_limit?: number | null;
-          result_offset?: number | null;
-          search_query?: string | null;
-          size_filter?: string | null;
-          sort_by?: string | null;
+          availability_filter?: string;
+          brand_slug?: string;
+          category_slug?: string;
+          color_filter?: string;
+          department_slug?: string;
+          marketplace_code?: string;
+          max_discount?: number;
+          max_price?: number;
+          min_discount?: number;
+          min_price?: number;
+          min_rating?: number;
+          result_limit?: number;
+          result_offset?: number;
+          search_query?: string;
+          size_filter?: string;
+          sort_by?: string;
         };
         Returns: {
           available_colors: string[];

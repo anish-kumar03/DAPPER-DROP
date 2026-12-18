@@ -6,31 +6,38 @@ import type {
 
 export const BUDGET_COLLECTIONS = [
   {
+    id: "under-499",
+    title: "Under ₹499",
+    subtitle: "Face washes, daily crew socks & skincare picks",
+    href: "/deals/under-499",
+    maxPriceInr: 499,
+  },
+  {
     id: "under-999",
     title: "Under ₹999",
-    subtitle: "Tees, cleansers, socks & grooming picks",
-    href: "/deals?maxPrice=999",
+    subtitle: "Tees, cleansers, belts & grooming picks",
+    href: "/deals/under-999",
     maxPriceInr: 999,
   },
   {
     id: "under-1999",
     title: "Under ₹1,999",
     subtitle: "Oxford shirts, polos, belts & Eau de Parfums",
-    href: "/deals?maxPrice=1999",
+    href: "/deals/under-1999",
     maxPriceInr: 1999,
   },
   {
     id: "under-3999",
     title: "Under ₹3,999",
     subtitle: "Court sneakers, chinos, jackets & trimmers",
-    href: "/deals?maxPrice=3999",
+    href: "/deals/under-3999",
     maxPriceInr: 3999,
   },
   {
     id: "deep-markdowns",
     title: "40%+ Markdowns",
-    subtitle: "Highest sample discount brackets",
-    href: "/deals?minDiscount=40",
+    subtitle: "Highest verified discount brackets",
+    href: "/deals/40-percent-off",
     minDiscountPercent: 40,
   },
 ] as const;
@@ -42,7 +49,7 @@ export const DEMO_EDITORIAL_COLLECTIONS: readonly EditorialCollection[] = [
     title: "Crisp Tailoring & Breathable Shirting",
     description:
       "North-light poplin, fine navy wool, and relaxed slate linen pairings curated for warm-weather commuting.",
-    href: "/men/clothing?category=shirts",
+    href: "/men/clothing/shirts",
     imageSrc: "/campaigns/menswear-campaign.jpg",
     imageAlt:
       "Editorial campaign artwork showing draped navy wool, sky-blue poplin, and grey linen",

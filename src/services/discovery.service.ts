@@ -411,6 +411,53 @@ export async function getBrandsCatalogData(): Promise<{
   };
 }
 
+export async function getBrandBySlugDiscovery(rawSlug: string): Promise<{
+  dataMode: "database" | "fixture";
+  brand: DiscoveryBrandSummary | null;
+}> {
+  const cleanSlug = rawSlug.trim().toLowerCase();
+  if (!cleanSlug) {
+    return {
+      dataMode: isDatabaseCatalogEnabled() ? "database" : "fixture",
+      brand: null,
+    };
+  }
+
+  if (!isDatabaseCatalogEnabled()) {
+    const matched = DEMO_FIXTURE_BRANDS.find(
+      (brand) => brand.slug.toLowerCase() === cleanSlug,
+    );
+    return {
+      dataMode: "fixture",
+      brand: matched
+        ? {
+            id: matched.slug,
+            slug: matched.slug,
+            name: matched.name,
+            description: matched.specialty,
+            seoDescription: `${matched.name} — ${matched.specialty}. Sample showcase across men's wardrobe deals.`,
+            websiteUrl: null,
+            logoUrl: null,
+            isFeatured: true,
+            publishedProductCount: matched.activeFixtureCount,
+          }
+        : null,
+    };
+  }
+
+  const client = await createSupabaseServerClient();
+  const config = getRuntimeSupabasePublicConfig();
+  const brand = await discoveryRepository.getBrandSummaryBySlugDb(
+    client,
+    cleanSlug,
+    config?.supabaseUrl,
+  );
+  return {
+    dataMode: "database",
+    brand,
+  };
+}
+
 export async function getPriceHistoryFeed(limit = 24): Promise<{
   dataMode: "database" | "fixture";
   entries: readonly DiscoveryPriceHistoryFeedEntry[];

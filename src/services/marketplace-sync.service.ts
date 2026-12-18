@@ -582,7 +582,8 @@ export async function recordFailedOfferVerification(params: {
     .update({
       stock_status: transition.newStatus,
       failure_streak: nextStreak,
-      deal_status: nextStreak >= 2 ? "NEEDS_VERIFICATION" : existing.deal_status,
+      deal_status:
+        existing.deal_status === "ACTIVE" ? "NEEDS_VERIFICATION" : existing.deal_status,
     })
     .eq("id", existing.id);
 
