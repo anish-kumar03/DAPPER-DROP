@@ -405,6 +405,48 @@ export type Database = {
           },
         ];
       };
+      dapper_drop_product_feedback: {
+        Row: {
+          comment: string;
+          created_at: string;
+          fit_feedback: string;
+          id: string;
+          product_id: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment: string;
+          created_at?: string;
+          fit_feedback?: string;
+          id?: string;
+          product_id: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          comment?: string;
+          created_at?: string;
+          fit_feedback?: string;
+          id?: string;
+          product_id?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dapper_drop_product_feedback_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       editorial_collections: {
         Row: {
           cover_storage_bucket: string | null;
@@ -453,6 +495,64 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      external_product_reviews: {
+        Row: {
+          author_label: string | null;
+          created_at: string;
+          id: string;
+          marketplace_id: string | null;
+          product_id: string;
+          published_at: string | null;
+          rating: number | null;
+          source_name: string;
+          source_url: string | null;
+          summary: string;
+          verified_purchase: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_label?: string | null;
+          created_at?: string;
+          id?: string;
+          marketplace_id?: string | null;
+          product_id: string;
+          published_at?: string | null;
+          rating?: number | null;
+          source_name: string;
+          source_url?: string | null;
+          summary: string;
+          verified_purchase?: boolean;
+        };
+        Update: {
+          author_label?: string | null;
+          created_at?: string;
+          id?: string;
+          marketplace_id?: string | null;
+          product_id?: string;
+          published_at?: string | null;
+          rating?: number | null;
+          source_name?: string;
+          source_url?: string | null;
+          summary?: string;
+          verified_purchase?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_product_reviews_marketplace_id_fkey";
+            columns: ["marketplace_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "external_product_reviews_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       external_product_identifiers: {
         Row: {
@@ -890,11 +990,13 @@ export type Database = {
           id: string;
           image_source: string;
           is_primary: boolean;
+          media_kind: string;
           product_id: string;
           sort_order: number;
           storage_bucket: string | null;
           storage_path: string | null;
           variant_id: string | null;
+          view_angle: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -904,11 +1006,13 @@ export type Database = {
           id?: string;
           image_source?: string;
           is_primary?: boolean;
+          media_kind?: string;
           product_id: string;
           sort_order?: number;
           storage_bucket?: string | null;
           storage_path?: string | null;
           variant_id?: string | null;
+          view_angle?: number | null;
         };
         Update: {
           alt_text?: string;
@@ -917,11 +1021,13 @@ export type Database = {
           id?: string;
           image_source?: string;
           is_primary?: boolean;
+          media_kind?: string;
           product_id?: string;
           sort_order?: number;
           storage_bucket?: string | null;
           storage_path?: string | null;
           variant_id?: string | null;
+          view_angle?: number | null;
         };
         Relationships: [
           {
@@ -957,6 +1063,8 @@ export type Database = {
           offer_expiry: string | null;
           product_id: string;
           seller_name: string | null;
+          seller_rating: number | null;
+          seller_rating_count: number | null;
           selling_price: number;
           source_last_updated_at: string | null;
           source_product_url: string;
@@ -981,6 +1089,8 @@ export type Database = {
           offer_expiry?: string | null;
           product_id: string;
           seller_name?: string | null;
+          seller_rating?: number | null;
+          seller_rating_count?: number | null;
           selling_price: number;
           source_last_updated_at?: string | null;
           source_product_url: string;
@@ -1004,6 +1114,8 @@ export type Database = {
           offer_expiry?: string | null;
           product_id?: string;
           seller_name?: string | null;
+          seller_rating?: number | null;
+          seller_rating_count?: number | null;
           selling_price?: number;
           source_last_updated_at?: string | null;
           source_product_url?: string;
@@ -1156,13 +1268,19 @@ export type Database = {
           id: string;
           internal_sku: string | null;
           is_demo: boolean;
+          model_3d_format: string | null;
+          model_3d_url: string | null;
           owned_inventory_quantity: number | null;
           ownership_owner: string | null;
+          product_rating: number | null;
+          product_rating_count: number | null;
           product_type: Database["public"]["Enums"]["product_type"];
           published_at: string | null;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
+          rating_source: string | null;
           search_vector: unknown;
           slug: string;
+          specifications: NonNullable<Json>;
           title: string;
           updated_at: string;
         };
@@ -1177,13 +1295,19 @@ export type Database = {
           id?: string;
           internal_sku?: string | null;
           is_demo?: boolean;
+          model_3d_format?: string | null;
+          model_3d_url?: string | null;
           owned_inventory_quantity?: number | null;
           ownership_owner?: string | null;
+          product_rating?: number | null;
+          product_rating_count?: number | null;
           product_type?: Database["public"]["Enums"]["product_type"];
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
+          rating_source?: string | null;
           search_vector?: never;
           slug: string;
+          specifications?: NonNullable<Json>;
           title: string;
           updated_at?: string;
         };
@@ -1197,13 +1321,19 @@ export type Database = {
           id?: string;
           internal_sku?: string | null;
           is_demo?: boolean;
+          model_3d_format?: string | null;
+          model_3d_url?: string | null;
           owned_inventory_quantity?: number | null;
           ownership_owner?: string | null;
+          product_rating?: number | null;
+          product_rating_count?: number | null;
           product_type?: Database["public"]["Enums"]["product_type"];
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
+          rating_source?: string | null;
           search_vector?: never;
           slug?: string;
+          specifications?: NonNullable<Json>;
           title?: string;
           updated_at?: string;
         };
@@ -1595,6 +1725,13 @@ export type Database = {
     };
     Functions: {
       get_admin_dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_popular_search_terms: {
+        Args: { max_count?: number };
+        Returns: {
+          query_text: string;
+          search_count: number;
+        }[];
+      };
       has_role: {
         Args: {
           check_user_id?: string;
@@ -1604,6 +1741,63 @@ export type Database = {
       };
       is_admin: { Args: { check_user_id?: string }; Returns: boolean };
       normalize_phone_e164: { Args: { raw_phone: string }; Returns: string };
+      search_discovery_products: {
+        Args: {
+          availability_filter?: string | null;
+          brand_slug?: string | null;
+          category_slug?: string | null;
+          color_filter?: string | null;
+          department_slug?: string | null;
+          marketplace_code?: string | null;
+          max_discount?: number | null;
+          max_price?: number | null;
+          min_discount?: number | null;
+          min_price?: number | null;
+          min_rating?: number | null;
+          result_limit?: number | null;
+          result_offset?: number | null;
+          search_query?: string | null;
+          size_filter?: string | null;
+          sort_by?: string | null;
+        };
+        Returns: {
+          available_colors: string[];
+          available_sizes: string[];
+          brand_id: string;
+          brand_name: string;
+          brand_slug: string;
+          category_id: string;
+          category_name: string;
+          category_slug: string;
+          corresponding_mrp: number | null;
+          created_at: string;
+          department: string;
+          description: string | null;
+          featured_status: Database["public"]["Enums"]["featured_status"];
+          highest_discount_percent: number | null;
+          lowest_selling_price: number | null;
+          popularity_score: number;
+          primary_image_alt: string | null;
+          primary_image_bucket: string | null;
+          primary_image_path: string | null;
+          primary_image_url: string | null;
+          primary_marketplace_code: string | null;
+          primary_marketplace_name: string | null;
+          primary_offer_id: string | null;
+          primary_seller_name: string | null;
+          primary_seller_rating: number | null;
+          primary_stock_status: Database["public"]["Enums"]["stock_status"] | null;
+          product_id: string;
+          product_rating: number | null;
+          product_rating_count: number | null;
+          product_type: Database["public"]["Enums"]["product_type"];
+          published_at: string | null;
+          slug: string;
+          title: string;
+          total_count: number;
+          trending_score: number;
+        }[];
+      };
       search_published_products: {
         Args: {
           category_slug?: string;

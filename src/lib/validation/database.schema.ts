@@ -65,6 +65,32 @@ export const upsertBrandSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+export const productSpecificationSchema = z.object({
+  key: z.string().trim().min(1).max(80),
+  label: z.string().trim().min(1).max(120).optional(),
+  value: z.string().trim().min(1).max(300),
+  group: z.string().trim().min(1).max(80).optional(),
+});
+
+export const dapperDropFeedbackFitSchema = z.enum([
+  "RUNS_SMALL",
+  "TRUE_TO_SIZE",
+  "RUNS_LARGE",
+  "NOT_APPLICABLE",
+]);
+
+export const createDapperDropFeedbackSchema = z.object({
+  productId: uuidSchema,
+  fitFeedback: dapperDropFeedbackFitSchema.default("TRUE_TO_SIZE"),
+  comment: z.string().trim().min(4).max(800),
+});
+
+export const recordSearchHistorySchema = z.object({
+  queryText: z.string().trim().min(2).max(120),
+  departmentFilter: departmentSchema.nullable().optional(),
+  resultCount: z.number().int().min(0).max(1_000_000).default(0),
+});
+
 export const upsertProductSchema = z.object({
   id: uuidSchema.optional(),
   slug: slugSchema,
@@ -84,6 +110,12 @@ export const upsertProductSchema = z.object({
     .nullable()
     .optional(),
   ownedInventoryQuantity: z.number().int().min(0).max(1_000_000).nullable().optional(),
+  specifications: z.array(productSpecificationSchema).max(40).optional(),
+  productRating: z.number().min(0).max(5).nullable().optional(),
+  productRatingCount: z.number().int().min(0).max(10_000_000).nullable().optional(),
+  ratingSource: z.string().trim().max(120).nullable().optional(),
+  model3dUrl: safeExternalUrlSchema.nullable().optional(),
+  model3dFormat: z.enum(["GLB", "GLTF"]).nullable().optional(),
   isDemo: z.boolean().default(false),
 });
 
@@ -106,6 +138,8 @@ export const upsertProductOfferSchema = z
     syncStatus: offerSyncStatusSchema.default("ACTIVE"),
     isActive: z.boolean().default(true),
     sellerName: z.string().trim().max(160).nullable().optional(),
+    sellerRating: z.number().min(0).max(5).nullable().optional(),
+    sellerRatingCount: z.number().int().min(0).max(10_000_000).nullable().optional(),
     isDemo: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
@@ -274,3 +308,7 @@ export type UpsertMarketplaceInput = z.input<typeof upsertMarketplaceSchema>;
 export type UpsertHomepageSectionInput = z.infer<typeof upsertHomepageSectionSchema>;
 export type UpsertBannerInput = z.infer<typeof upsertBannerSchema>;
 export type CreateAdminAuditLogInput = z.input<typeof createAdminAuditLogSchema>;
+export type CreateDapperDropFeedbackInput = z.input<
+  typeof createDapperDropFeedbackSchema
+>;
+export type RecordSearchHistoryInput = z.input<typeof recordSearchHistorySchema>;

@@ -4,9 +4,9 @@ import { SearchPageSkeleton } from "@/components/common/skeletons";
 import { CatalogBrowseView } from "@/features/catalog/components/catalog-browse-view";
 
 export const metadata: Metadata = {
-  title: "Search Drops",
+  title: "Search Catalog",
   description:
-    "Search across Dapper Drop clothing, shoes, accessories, and grooming fixtures.",
+    "Server-side full-text search across menswear, footwear, accessories, and grooming deals.",
 };
 
 export default function SearchPage({
@@ -23,10 +23,12 @@ export default function SearchPage({
       }
     >
       <CatalogBrowseView
-        title="Search Dapper Drop"
-        description="Filter across all categories, brands, price ceilings, and discount thresholds."
+        title="Search Dapper Drop Catalog"
+        description="Search by garment type, brand, material specifications, category, price bracket, discount, size, colour, or marketplace."
         basePath="/search"
         searchParams={searchParams}
+        showPopularSearches
+        recordSearchHistory
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Search" }]}
       />
     </Suspense>

@@ -2,10 +2,17 @@ export type DepartmentSlug = "menswear" | "essentials" | "footwear" | "deal-disc
 
 export type StorefrontDepartment = "clothing" | "shoes" | "accessories" | "grooming";
 
-export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
+export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "unknown";
 
 export type SortOption =
-  "featured" | "discount_desc" | "price_asc" | "price_desc" | "newest";
+  | "featured"
+  | "recommended"
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "discount_desc"
+  | "popular"
+  | "trending";
 
 export type CurrencyCode = "INR" | "USD";
 

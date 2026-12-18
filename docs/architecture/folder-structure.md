@@ -8,7 +8,7 @@
 │   │   └── security.yml           # Dependency audit and secret hygiene scans
 │   └── dependabot.yml             # Weekly npm, Docker, and Actions updates targeting develop
 ├── docs/
-│   ├── architecture/              # Design system, overview, tech decisions, and directory layout
+│   ├── architecture/              # Design system, discovery search architecture, overview, tech decisions, and layout
 │   ├── database/                  # ERD, data dictionary, and migration/rollback guides
 │   ├── deployment/                # Local development and Docker container guides
 │   ├── integrations/              # Flipkart Affiliate API registration, endpoints, and mapping guide
@@ -35,8 +35,8 @@
 │   │   ├── deals/                 # Filterable deals discovery route
 │   │   ├── history/               # Price history & drop tracker UI shell
 │   │   ├── login/ & register/     # Passwordless Email OTP & Indian +91 Mobile OTP forms
-│   │   ├── men/                   # Men's hub + clothing, shoes, accessories, grooming routes
-│   │   ├── product/[slug]/        # Product detail route with gallery, specs, and retailer CTA
+│   │   ├── men/                   # Men's hub + department routes + indexable `/men/<dept>/<category>` pages
+│   │   ├── product/[slug]/        # Product detail route with zoom/360/3D gallery, specs, offers, feedback & `/go` CTA
 │   │   ├── saved/                 # Saved Deals watchlist route
 │   │   ├── search/                # Global search & filter route
 │   │   ├── verify-otp/            # 6-digit OTP verification, resend timer & expiry feedback
@@ -67,8 +67,9 @@
 │   │   ├── utils.ts               # shadcn cn utility re-export
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/
-│   │   └── marketplace/           # MarketplaceProvider contract, FlipkartAffiliateProvider, Zod API schemas, MockDevMarketplaceProvider & registry
-│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, offer, user, role, admin, marketplace)
+│   │   ├── marketplace/           # MarketplaceProvider contract, FlipkartAffiliateProvider, Zod API schemas, MockDevMarketplaceProvider & registry
+│   │   └── search/                # SearchProvider contract, PostgresSearchProvider (FTS), FixtureSearchProvider & registry
+│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, discovery, offer, user, role, admin, marketplace)
 │   ├── services/                  # Server-only orchestration (admin-cms, marketplace-sync, outbound-redirect, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
 │   ├── types/                     # Shared API response and domain contracts
 │   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters

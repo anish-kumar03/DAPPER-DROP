@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 interface SectionHeaderProps {
   eyebrow?: string;
   title: string;
+  headingId?: string;
   subtitle?: string;
   ctaLabel?: string;
   ctaHref?: string;
@@ -13,6 +14,7 @@ interface SectionHeaderProps {
 export function SectionHeader({
   eyebrow,
   title,
+  headingId,
   subtitle,
   ctaLabel,
   ctaHref,
@@ -33,7 +35,9 @@ export function SectionHeader({
             </span>
           ) : null}
         </div>
-        <h2 className="dd-text-section-heading text-foreground">{title}</h2>
+        <h2 id={headingId} className="dd-text-section-heading text-foreground">
+          {title}
+        </h2>
         {subtitle ? (
           <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>
         ) : null}

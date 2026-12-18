@@ -25,6 +25,11 @@ const STOCK_CONFIG: Record<
     dotClass: "bg-[#E65C5C]",
     badgeClass: "border-[#E65C5C]/30 bg-[#FDEEEE] text-[#B92D2D]",
   },
+  unknown: {
+    label: "Check Availability",
+    dotClass: "bg-[#718096]",
+    badgeClass: "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]",
+  },
 };
 
 export function StockBadge({ status, className }: StockBadgeProps) {

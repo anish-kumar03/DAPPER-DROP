@@ -44,3 +44,8 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 
 - **Open Redirect Prevention (`/go/[offerId]`)**: Never redirects from query-string URLs. Resolves approved offers from PostgreSQL and enforces exact host/subdomain matching against `marketplaces.allowed_redirect_hosts`, blocking expired, inactive, draft, or `is_demo` mock records cleanly (`404`/`410`/`400`).
 - **Affiliate Credential Isolation**: `FLIPKART_AFFILIATE_ID` and `FLIPKART_AFFILIATE_TOKEN` are sent solely in upstream HTTPS request headers from `FlipkartAffiliateProvider` and are omitted from `/api/admin/integrations`, `/admin/integrations`, client props, and error payloads.
+
+## 8. Storefront Discovery, Feedback & Integrity Guardrails
+
+- **Public Catalog Visibility Boundary**: `search_discovery_products`, `/product/[slug]`, `/compare`, and category pages enforce `publishing_status = 'PUBLISHED' AND is_demo = false` so unpublished drafts, archived items, and mock demo entries are never disclosed publicly.
+- **Feedback & Session Protection**: `/api/catalog/feedback` `POST` enforces verified Supabase user authentication via `requireAuthApiContext()` alongside PostgreSQL RLS ownership checks (`auth.uid() = user_id`), and batch catalog endpoints validate identifier formats via Zod before database resolution.

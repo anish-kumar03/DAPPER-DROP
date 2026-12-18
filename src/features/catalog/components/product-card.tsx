@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Scale } from "lucide-react";
 import { DealBadge } from "@/components/common/deal-badge";
 import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
@@ -7,81 +8,164 @@ import { StockBadge } from "@/components/common/stock-badge";
 import { Button } from "@/components/ui/button";
 import { FixtureProductArtwork } from "@/features/catalog/components/fixture-product-artwork";
 import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
+import { fixtureToDiscoveryItem } from "@/features/catalog/utils/catalog-query";
+import type { DiscoveryCatalogItem } from "@/providers/search/search-provider";
 import type { CatalogProductFixture } from "@/types/domain";
 
+export type StorefrontProductCardModel = DiscoveryCatalogItem | CatalogProductFixture;
+
+function normalizeCardItem(product: StorefrontProductCardModel): DiscoveryCatalogItem {
+  if ("categorySlug" in product) {
+    return product;
+  }
+  return fixtureToDiscoveryItem(product);
+}
+
 interface ProductCardProps {
-  product: CatalogProductFixture;
+  product: StorefrontProductCardModel;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:border-[#66B3ED] hover:shadow-md">
-      <Link
-        href={`/product/${product.slug}`}
-        className="relative block aspect-[4/3] p-3 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
-        aria-label={`Inspect ${product.title}`}
-      >
-        <FixtureProductArtwork
-          department={product.department}
-          subcategoryLabel={product.subcategoryLabel}
-          viewLabel="DEV FIXTURE • PREVIEW"
-        />
-        <div className="pointer-events-none absolute top-5 left-5 flex flex-wrap gap-1.5">
-          <DealBadge label={product.dealLabel} variant="sale" />
-        </div>
-      </Link>
+  const item = normalizeCardItem(product);
+  const externalHref =
+    !item.isFixture && item.primaryOfferId
+      ? `/go/${encodeURIComponent(item.primaryOfferId)}`
+      : !item.isFixture
+        ? `/product/${encodeURIComponent(item.slug)}`
+        : item.externalFallbackUrl;
 
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="dd-text-caption font-semibold tracking-wide text-[#4E6075] uppercase">
-              {product.brand}
-            </span>
-            <StockBadge status={product.stockStatus} />
+  const isInternalFallback = !item.isFixture && !item.primaryOfferId;
+  const dealTag =
+    item.discountPercent >= 40
+      ? `${item.discountPercent}% Off Drop`
+      : item.discountPercent > 0
+        ? "Verified Price Cut"
+        : item.productType === "OWNED"
+          ? "First-Party Drop"
+          : "Catalog Listing";
+
+  return (
+    <article className="group flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8FC9F4] hover:shadow-md">
+      <div className="space-y-3">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border/80 bg-[#F7FAFD]">
+          <Link
+            href={`/product/${encodeURIComponent(item.slug)}`}
+            className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {item.imageUrl ? (
+              <Image
+                src={item.imageUrl}
+                alt={item.imageAlt}
+                fill
+                unoptimized
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <FixtureProductArtwork
+                department={item.department}
+                subcategoryLabel={item.categoryName}
+                viewLabel={item.isFixture ? "DEV FIXTURE" : "NO PHOTO YET"}
+                className="transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            )}
+          </Link>
+
+          <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5">
+            <DealBadge
+              label={item.isFixture ? (item.marketplaceName ?? "Fixture") : dealTag}
+              variant={item.discountPercent >= 35 ? "sale" : "drop"}
+            />
           </div>
 
-          <h3 className="dd-text-product-title line-clamp-2 text-foreground">
+          <div className="absolute top-2.5 right-2.5 z-20">
+            <SaveDealButton productId={item.id} productTitle={item.title} size="sm" />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="dd-text-caption font-semibold tracking-wide text-[#4E6075] uppercase">
+              {item.brand}
+            </span>
+            <StockBadge status={item.stockStatus} />
+          </div>
+
+          <h3 className="dd-text-product-title line-clamp-2 min-h-[2.6rem] text-foreground">
             <Link
-              href={`/product/${product.slug}`}
-              className="transition-colors hover:text-[#2C6B9E] focus-visible:outline-2 focus-visible:outline-ring"
+              href={`/product/${encodeURIComponent(item.slug)}`}
+              className="transition-colors hover:text-[#172B40] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {product.title}
+              {item.title}
             </Link>
           </h3>
 
           <RatingDisplay
-            rating={product.fixtureRating}
-            reviewCount={product.fixtureRatingCount}
-            isFixture={product.isFixture}
+            rating={item.productRating}
+            reviewCount={item.productRatingCount}
+            isFixture={item.isFixture}
           />
 
-          <PriceDisplay
-            originalPriceMinor={product.originalPriceMinor}
-            salePriceMinor={product.salePriceMinor}
-            currency={product.currency}
-            size="sm"
-            isFixture={product.isFixture}
-          />
+          <div className="pt-1">
+            <PriceDisplay
+              originalPriceMinor={item.originalPriceMinor}
+              salePriceMinor={item.salePriceMinor}
+              currency={item.currency}
+              size="sm"
+              isFixture={item.isFixture}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <span className="truncate font-medium">
+            {item.marketplaceName ?? "Partner Retailer"}
+          </span>
+          <Link
+            href={`/compare?ids=${encodeURIComponent(item.slug)}`}
+            aria-label={`Compare ${item.title}`}
+            className="inline-flex shrink-0 items-center gap-1 font-medium text-[#172B40] transition-colors hover:text-[#66B3ED] focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Scale className="size-3" aria-hidden="true" />
+            Compare
+          </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
-          <SaveDealButton productId={product.id} productTitle={product.title} />
+        {isInternalFallback ? (
           <Button
             asChild
+            variant="outline"
             size="sm"
-            className="bg-[#8FC9F4] text-[#172B40] hover:bg-[#66B3ED]"
+            className="w-full justify-between"
+          >
+            <Link href={externalHref}>
+              <span>Inspect product</span>
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="w-full justify-between"
           >
             <a
-              href={product.externalUrl}
+              href={externalHref}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              aria-label={`Visit partner retailer for ${product.title}`}
+              aria-label={`Visit partner retailer for ${item.title}`}
             >
-              <span>Visit Retailer</span>
-              <ExternalLink className="size-3.5" aria-hidden="true" />
+              <span>
+                {item.isFixture
+                  ? "Visit partner retailer"
+                  : `Buy on ${item.marketplaceName ?? "Retailer"}`}
+              </span>
+              <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
             </a>
           </Button>
-        </div>
+        )}
       </div>
     </article>
   );

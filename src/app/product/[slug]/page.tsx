@@ -2,29 +2,31 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, ExternalLink, Info, LineChart, Scale } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Scale,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { DealBadge } from "@/components/common/deal-badge";
 import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
 import { ProductDetailSkeleton } from "@/components/common/skeletons";
 import { StockBadge } from "@/components/common/stock-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProductFeedbackSection } from "@/features/catalog/components/product-feedback-section";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductGrid } from "@/features/catalog/components/product-grid";
+import { ProductVariantsPanel } from "@/features/catalog/components/product-variants-panel";
+import { RecentlyViewedStrip } from "@/features/catalog/components/recently-viewed-strip";
+import { RecentlyViewedTracker } from "@/features/catalog/components/recently-viewed-tracker";
 import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
-import {
-  DEMO_FIXTURE_PRODUCTS,
-  getFixtureProductBySlug,
-  getRelatedFixtureProducts,
-} from "@/features/catalog/data/fixtures";
-
-export function generateStaticParams() {
-  return DEMO_FIXTURE_PRODUCTS.map((product) => ({
-    slug: product.slug,
-  }));
-}
+import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
+import { getStorefrontProductDetail } from "@/services/discovery.service";
+import { formatDiscountLabel, formatMinorUnits } from "@/utils/format";
 
 export async function generateMetadata({
   params,
@@ -32,174 +34,464 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getFixtureProductBySlug(slug);
-  if (!product) {
+  const { detail } = await getStorefrontProductDetail(slug);
+  if (!detail) {
     return {
-      title: "Product Not Found",
+      title: "Product Unavailable",
     };
   }
   return {
-    title: `${product.title} — ${product.brand}`,
-    description: `${product.title} (${product.subcategoryLabel}) UI preview fixture on Dapper Drop.`,
+    title: `${detail.item.title} — ${detail.item.brand}`,
+    description:
+      detail.item.description ??
+      `${detail.item.brand} ${detail.item.categoryName} deal discovery and price comparison on Dapper Drop.`,
   };
 }
 
-async function ProductDetailContent({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const product = getFixtureProductBySlug(slug);
-  if (!product) {
+async function ProductDetailContent({ slug }: { slug: string }) {
+  const { dataMode, detail } = await getStorefrontProductDetail(slug);
+
+  if (!detail) {
     notFound();
   }
 
-  const related = getRelatedFixtureProducts(product, 4);
+  const { item, offers, variants, specifications, priceHistory, dealEvents } = detail;
+  const primaryOffer = offers[0] ?? null;
+
+  const primaryCtaHref =
+    !item.isFixture && primaryOffer
+      ? `/go/${encodeURIComponent(primaryOffer.offerId)}`
+      : !item.isFixture
+        ? null
+        : item.externalFallbackUrl;
+
+  const sourceAttributionLabel =
+    item.productType === "AFFILIATE"
+      ? `Affiliate Partner Feed (${item.marketplaceName ?? "Retailer"})`
+      : item.productType === "OWNED"
+        ? "Dapper Drop First-Party Catalog Entry"
+        : "Manually Curated Deal Record";
 
   return (
-    <div className="dd-container space-y-12 py-6 sm:py-10">
+    <div className="dd-container space-y-12 py-8">
+      <RecentlyViewedTracker productId={item.id} slug={item.slug} />
+
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
           { label: "Men", href: "/men" },
           {
-            label: product.department,
-            href: `/men/${product.department}`,
+            label: item.department.charAt(0).toUpperCase() + item.department.slice(1),
+            href: `/men/${item.department}`,
           },
-          { label: product.title },
+          {
+            label: item.categoryName,
+            href: `/men/${item.department}/${item.categorySlug}`,
+          },
+          { label: item.title },
         ]}
       />
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <ProductGallery
-            title={product.title}
-            department={product.department}
-            subcategoryLabel={product.subcategoryLabel}
+            title={item.title}
+            department={item.department}
+            subcategoryLabel={item.categoryName}
+            isFixture={item.isFixture}
+            images={detail.images}
+            model3dUrl={detail.model3dUrl}
+            model3dFormat={detail.model3dFormat}
           />
         </div>
 
-        <div className="space-y-6 lg:col-span-6">
-          <div className="space-y-3 rounded-2xl border border-border bg-white p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="uppercase">
-                  {product.brand}
-                </Badge>
-                <DealBadge label={product.dealLabel} variant="sale" />
-              </div>
-              <StockBadge status={product.stockStatus} />
-            </div>
-
-            <h1 className="dd-text-page-heading text-foreground">{product.title}</h1>
-
-            <RatingDisplay
-              rating={product.fixtureRating}
-              reviewCount={product.fixtureRatingCount}
-              isFixture={product.isFixture}
-            />
-
-            <div className="border-y border-border py-4">
-              <PriceDisplay
-                originalPriceMinor={product.originalPriceMinor}
-                salePriceMinor={product.salePriceMinor}
-                currency={product.currency}
-                size="lg"
-                isFixture={product.isFixture}
+        <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-6">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <DealBadge
+                label={
+                  dataMode === "database" ? sourceAttributionLabel : "Dev Fixture Drop"
+                }
+                variant={item.discountPercent >= 35 ? "sale" : "drop"}
               />
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Available Sizes (Sample Fixture)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {product.sizes.map((size) => (
-                  <span
-                    key={size}
-                    className="rounded-lg border border-border bg-[#F7FAFD] px-3 py-1.5 text-xs font-semibold text-foreground"
-                  >
-                    {size}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-              <SaveDealButton
-                productId={product.id}
-                productTitle={product.title}
-                size="lg"
-                className="flex-1"
-              />
-              <Button
-                asChild
-                size="lg"
-                className="flex-1 bg-[#8FC9F4] font-semibold text-[#172B40] hover:bg-[#66B3ED]"
+              <StockBadge status={item.stockStatus} />
+              <Link
+                href={`/search?brand=${encodeURIComponent(item.brandSlug)}`}
+                className="text-xs font-semibold tracking-wider text-[#4E6075] uppercase hover:text-[#172B40] hover:underline"
               >
+                {item.brand}
+              </Link>
+            </div>
+
+            <h1 className="dd-text-page-heading text-foreground">{item.title}</h1>
+
+            <div className="space-y-1">
+              <RatingDisplay
+                rating={item.productRating}
+                reviewCount={item.productRatingCount}
+                isFixture={item.isFixture}
+              />
+              {item.ratingSource ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Product rating attribution: {item.ratingSource}
+                </p>
+              ) : null}
+              {item.sellerRating !== null ? (
+                <p className="text-[11px] text-[#4E6075]">
+                  Partner seller rating ({item.sellerName ?? item.marketplaceName}):{" "}
+                  <span className="font-semibold text-foreground">
+                    {item.sellerRating.toFixed(1)}★
+                  </span>{" "}
+                  (reported separately from customer product rating)
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-background p-4">
+            <PriceDisplay
+              originalPriceMinor={item.originalPriceMinor}
+              salePriceMinor={item.salePriceMinor}
+              currency={item.currency}
+              size="lg"
+              isFixture={item.isFixture}
+            />
+            {primaryOffer ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Lowest active listing via{" "}
+                <span className="font-semibold text-foreground">
+                  {primaryOffer.marketplaceName}
+                </span>
+                {primaryOffer.sellerName ? ` (Seller: ${primaryOffer.sellerName})` : ""}
+                {primaryOffer.lastCheckedAt
+                  ? ` • Verified ${formatAdminTimestamp(primaryOffer.lastCheckedAt)}`
+                  : ""}
+              </p>
+            ) : null}
+          </div>
+
+          {item.description ? (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {item.description}
+            </p>
+          ) : null}
+
+          <ProductVariantsPanel
+            variants={variants}
+            isOwnedProduct={item.productType === "OWNED"}
+          />
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {primaryCtaHref ? (
+              <Button asChild className="flex-1 sm:min-w-[220px] sm:flex-none">
                 <a
-                  href={product.externalUrl}
+                  href={primaryCtaHref}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                 >
-                  <span>Visit Partner Retailer</span>
+                  <span>
+                    {item.isFixture
+                      ? "Buy on Partner Store"
+                      : `Buy on ${primaryOffer?.marketplaceName ?? "Retailer"}`}
+                  </span>
                   <ExternalLink className="size-4" aria-hidden="true" />
                 </a>
               </Button>
-            </div>
+            ) : (
+              <Button type="button" disabled variant="outline">
+                No Active Offer Currently Available
+              </Button>
+            )}
 
-            <div className="flex flex-wrap gap-3 pt-1 text-xs">
-              <Link
-                href="/compare"
-                className="inline-flex items-center gap-1.5 font-semibold text-[#2C6B9E] hover:underline"
-              >
+            <SaveDealButton
+              productId={item.id}
+              productTitle={item.title}
+              offerId={primaryOffer?.offerId ?? null}
+              size="md"
+            />
+
+            <Button asChild variant="outline" size="sm" className="gap-1.5">
+              <Link href={`/compare?ids=${encodeURIComponent(item.slug)}`}>
                 <Scale className="size-3.5" aria-hidden="true" />
-                Compare products
+                Compare
               </Link>
-              <Link
-                href="/history"
-                className="inline-flex items-center gap-1.5 font-semibold text-[#2C6B9E] hover:underline"
-              >
-                <LineChart className="size-3.5" aria-hidden="true" />
-                View price history shell
-              </Link>
-            </div>
+            </Button>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-border bg-white p-6">
-            <h2 className="text-sm font-bold text-foreground">
-              Product Specifications (Fixture)
-            </h2>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              {product.highlights.map((highlight) => (
-                <li key={highlight} className="flex items-start gap-2">
-                  <Check
-                    className="mt-0.5 size-4 shrink-0 text-[#16865B]"
-                    aria-hidden="true"
-                  />
-                  <span>{highlight}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="flex items-start gap-2.5 rounded-xl border border-border bg-[#EAF5FF]/60 p-4 text-xs text-[#172B40]">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>
-              <strong>Phase 02 Fixture Disclosure:</strong> Dapper Drop does not operate
-              an internal shopping checkout cart. When live marketplace feeds connect,
-              verified retailer pricing, stock, and affiliate links route directly to
-              the partner merchant.
+          <div className="rounded-xl border border-[#8FC9F4]/50 bg-[#EAF5FF]/60 p-4 text-xs text-[#172B40]">
+            <p className="font-semibold">External Purchase & Redirect Disclosure</p>
+            <p className="mt-1 text-[#4E6075]">
+              Dapper Drop does not process payments or operate an internal checkout.
+              Clicking &ldquo;Buy&rdquo; safely routes you via{" "}
+              <code className="rounded bg-white px-1 py-0.5 text-[11px]">
+                /go/[offerId]
+              </code>{" "}
+              to the verified partner retailer to complete your purchase directly on
+              their platform.
             </p>
           </div>
         </div>
       </div>
 
-      {related.length > 0 ? (
-        <section className="space-y-5">
-          <h2 className="dd-text-section-heading text-foreground">
-            Related Sample Fixtures
+      {/* Multi-Retailer Offers Comparison Table */}
+      <section aria-labelledby="offers-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="offers-heading" className="dd-text-section-heading text-foreground">
+              Available Marketplace Offers
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Seller ratings are displayed per merchant and kept separate from overall
+              product ratings.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+            <Store className="size-3.5 text-[#172B40]" aria-hidden="true" />
+            {offers.length} {offers.length === 1 ? "offer" : "offers"}
+          </span>
+        </div>
+
+        {offers.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
+            No active partner offers are currently listed for this product.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border bg-[#F7FAFD] text-[11px] font-semibold text-muted-foreground uppercase">
+                <tr>
+                  <th className="px-4 py-3">Retailer</th>
+                  <th className="px-4 py-3">Seller & Seller Rating</th>
+                  <th className="px-4 py-3">Stock Status</th>
+                  <th className="px-4 py-3">Offer Price</th>
+                  <th className="px-4 py-3">Source Attribution</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {offers.map((offer) => (
+                  <tr key={offer.offerId}>
+                    <td className="px-4 py-3.5 font-semibold text-foreground">
+                      {offer.marketplaceName}
+                    </td>
+                    <td className="px-4 py-3.5 text-muted-foreground">
+                      <p className="font-medium text-foreground">
+                        {offer.sellerName ?? "Authorized Partner"}
+                      </p>
+                      {offer.sellerRating !== null ? (
+                        <p className="text-[11px]">
+                          Seller Score: {offer.sellerRating.toFixed(1)}★
+                          {offer.sellerRatingCount !== null
+                            ? ` (${offer.sellerRatingCount})`
+                            : ""}
+                        </p>
+                      ) : (
+                        <p className="text-[11px]">Seller score not supplied</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StockBadge status={offer.stockStatus} />
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="text-sm font-bold text-foreground">
+                        {formatMinorUnits(offer.sellingPriceMinor, offer.currency)}
+                      </span>
+                      {offer.mrpMinor && offer.mrpMinor > offer.sellingPriceMinor ? (
+                        <span className="ml-2 text-muted-foreground line-through">
+                          {formatMinorUnits(offer.mrpMinor, offer.currency)}
+                        </span>
+                      ) : null}
+                      {offer.discountPercent > 0 ? (
+                        <span className="ml-2 rounded bg-[#FDEEEE] px-1.5 py-0.5 text-[10px] font-bold text-[#B92D2D]">
+                          {formatDiscountLabel(offer.discountPercent)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3.5 text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <ShieldCheck
+                          className="size-3.5 text-[#16865B]"
+                          aria-hidden="true"
+                        />
+                        {offer.dataSource === "API_FEED"
+                          ? "Official API Feed"
+                          : offer.dataSource === "PARTNER_EXPORT"
+                            ? "Partner Feed"
+                            : "Manual Verified"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <Button asChild size="sm" variant="outline">
+                        <a
+                          href={
+                            item.isFixture
+                              ? item.externalFallbackUrl
+                              : `/go/${encodeURIComponent(offer.offerId)}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer sponsored"
+                        >
+                          Buy on {offer.marketplaceName}
+                          <ExternalLink className="size-3" aria-hidden="true" />
+                        </a>
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Specifications & Price History Grid */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="specifications-heading"
+          className="space-y-4 rounded-2xl border border-border bg-card p-6 lg:col-span-7"
+        >
+          <h2
+            id="specifications-heading"
+            className="text-base font-semibold text-foreground"
+          >
+            Product Specifications
           </h2>
-          <ProductGrid products={related} />
+
+          {specifications.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Detailed specifications have not been populated for this entry yet.
+            </p>
+          ) : (
+            <dl className="divide-y divide-border/70">
+              {specifications.map((spec, idx) => (
+                <div
+                  key={`${spec.key}-${idx}`}
+                  className="grid gap-1 py-2.5 text-xs sm:grid-cols-3"
+                >
+                  <dt className="font-semibold text-muted-foreground">
+                    {spec.label ?? spec.key}
+                  </dt>
+                  <dd className="flex items-start gap-1.5 text-foreground sm:col-span-2">
+                    <CheckCircle2
+                      className="mt-0.5 size-3.5 shrink-0 text-[#16865B]"
+                      aria-hidden="true"
+                    />
+                    <span>{spec.value}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="price-history-heading"
+          className="space-y-4 rounded-2xl border border-border bg-card p-6 lg:col-span-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="price-history-heading"
+              className="text-base font-semibold text-foreground"
+            >
+              Recorded Price History
+            </h2>
+            <Link
+              href="/history"
+              className="text-xs font-medium text-[#172B40] underline underline-offset-4"
+            >
+              Full Price Ledger
+            </Link>
+          </div>
+
+          {priceHistory.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-background p-4 text-xs text-muted-foreground">
+              No historical price transitions have been logged yet. New feed updates
+              append timestamped observations here automatically.
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {priceHistory.slice(0, 8).map((point) => (
+                <li
+                  key={point.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs"
+                >
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-foreground">
+                      {point.marketplaceName}
+                    </p>
+                    <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Clock className="size-3" aria-hidden="true" />
+                      {formatAdminTimestamp(point.observedAt)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-foreground">
+                      {formatMinorUnits(point.newPriceMinor, point.currency)}
+                    </p>
+                    {point.previousPriceMinor !== null ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        from{" "}
+                        {formatMinorUnits(point.previousPriceMinor, point.currency)}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {dealEvents.length > 0 ? (
+            <div className="border-t border-border/70 pt-3">
+              <p className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Verified Deal Events
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {dealEvents.slice(0, 5).map((event) => (
+                  <span
+                    key={event.id}
+                    className="rounded-full border border-[#8FC9F4]/60 bg-[#EAF5FF] px-2.5 py-0.5 text-[11px] font-medium text-[#172B40]"
+                  >
+                    {event.eventType.replaceAll("_", " ")} • {event.marketplaceName}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      </div>
+
+      {/* Rating & Review Integrity Section */}
+      <ProductFeedbackSection
+        productId={item.id}
+        productSlug={item.slug}
+        isFixture={item.isFixture}
+        externalReviews={detail.externalReviews}
+        initialFeedback={detail.userFeedback}
+      />
+
+      {/* Similar Products */}
+      {detail.similarProducts.length > 0 ? (
+        <section aria-labelledby="similar-products-heading" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2
+              id="similar-products-heading"
+              className="dd-text-section-heading text-foreground"
+            >
+              Similar Deals & Alternatives
+            </h2>
+            <Link
+              href={`/men/${item.department}/${item.categorySlug}`}
+              className="text-xs font-semibold text-[#172B40] underline underline-offset-4"
+            >
+              Explore all {item.categoryName}
+            </Link>
+          </div>
+          <ProductGrid products={detail.similarProducts} columns={4} />
         </section>
       ) : null}
+
+      {/* Recently Viewed (Synchronized Anonymous & Signed-In) */}
+      <RecentlyViewedStrip excludeSlug={item.slug} />
     </div>
   );
 }
@@ -217,7 +509,12 @@ export default function ProductDetailPage({
         </div>
       }
     >
-      <ProductDetailContent params={params} />
+      <ProductDetailLoader params={params} />
     </Suspense>
   );
+}
+
+async function ProductDetailLoader({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return <ProductDetailContent slug={slug} />;
 }

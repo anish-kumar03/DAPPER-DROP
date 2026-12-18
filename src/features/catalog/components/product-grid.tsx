@@ -1,10 +1,12 @@
 import { EmptyState } from "@/components/common/empty-state";
-import { ProductCard } from "@/features/catalog/components/product-card";
-import type { CatalogProductFixture } from "@/types/domain";
+import {
+  ProductCard,
+  type StorefrontProductCardModel,
+} from "@/features/catalog/components/product-card";
 import { cn } from "cn";
 
 interface ProductGridProps {
-  products: readonly CatalogProductFixture[];
+  products: readonly StorefrontProductCardModel[];
   columns?: 3 | 4;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -16,8 +18,8 @@ interface ProductGridProps {
 export function ProductGrid({
   products,
   columns = 4,
-  emptyTitle = "No matching drops found",
-  emptyDescription = "Adjust your category, budget, or discount filters to inspect other development fixtures.",
+  emptyTitle = "No matching products found",
+  emptyDescription = "Adjust your search terms, price ceiling, discount range, or availability filters to discover more deals.",
   emptyActionLabel = "Reset filters",
   emptyActionHref = "/deals",
   className,

@@ -4,20 +4,20 @@
 - Integration Branch: `develop`
 - Production Branch: `main`
 
-| Phase        | Scope                                                                              | Status       |
-| ------------ | ---------------------------------------------------------------------------------- | ------------ |
-| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                         | Complete     |
-| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System               | Complete     |
-| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations          | Complete     |
-| Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account      | Complete     |
-| Phase 05     | Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs)     | Complete     |
-| **Phase 06** | **Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync)** | **Complete** |
-| Phase 07     | Live Catalog Search, Deal Verification Engine & Price History Tracking             | Planned      |
-| Phase 08     | Automated Scheduled Sync Jobs (`CRON_SECRET` Protected Pipelines)                  | Planned      |
-| Phase 09     | Transactional Email (SMTP) & SMS Price-Drop Alert Delivery                         | Planned      |
-| Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                          | Planned      |
-| Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening         | Planned      |
-| Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`              | Planned      |
+| Phase        | Scope                                                                          | Status       |
+| ------------ | ------------------------------------------------------------------------------ | ------------ |
+| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                     | Complete     |
+| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System           | Complete     |
+| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations      | Complete     |
+| Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account  | Complete     |
+| Phase 05     | Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs) | Complete     |
+| Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync) | Complete     |
+| **Phase 07** | **Live Catalog Search, Discovery, Detail, Compare & Price History Engine**     | **Complete** |
+| Phase 08     | Automated Scheduled Sync Jobs (`CRON_SECRET` Protected Pipelines)              | Planned      |
+| Phase 09     | Transactional Email (SMTP) & SMS Price-Drop Alert Delivery                     | Planned      |
+| Phase 10     | Editorial Style Guides, Capsule Wardrobes & Curated Drops                      | Planned      |
+| Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening     | Planned      |
+| Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`          | Planned      |
 
 ## Phase 04 Deliverables Checklist
 
@@ -48,3 +48,12 @@
 - [x] Safe click-tracked outbound redirect route [`GET /go/[offerId]`](../src/app/go/%5BofferId%5D/route.ts) validating marketplace host allowlists, preventing open redirects, blocking expired/demo/unavailable offers (`410`/`404`/`400`), and recording anonymized `outbound_clicks`
 - [x] Synchronization service [`marketplace-sync.service.ts`](../src/services/marketplace-sync.service.ts) deduplicating external product IDs, preserving partial batches, emitting `PRICE_DROP` / `BACK_IN_STOCK` deal events, and powering `/admin/integrations` (`/api/admin/integrations`)
 - [x] Provider fixture unit tests (`tests/unit/flipkart-provider.test.ts`), redirect/sync route tests (`tests/integration/marketplace-redirect-and-sync.test.ts`), live Supabase sync & click tests (`tests/db/supabase-marketplace-sync.test.ts`), Playwright E2E checks (`tests/e2e/marketplace-integration.spec.ts`), and [Flipkart Affiliate API Integration Guide](integrations/flipkart-affiliate.md)
+
+## Phase 07 Deliverables Checklist
+
+- [x] PostgreSQL migration `20261217000900_discovery_search_ratings_specs_3d.sql` adding `products.specifications`, separate `product_rating` / `rating_source`, `product_offers.seller_rating`, `product_images.media_kind` (`PHOTO`/`ORBIT_360`), genuine `model_3d_url`/`model_3d_format` (`GLB`/`GLTF`), `external_product_reviews`, `dapper_drop_product_feedback` RLS, `public.get_popular_search_terms`, and `public.search_discovery_products`
+- [x] `SearchProvider` abstraction ([`search-provider.ts`](../src/providers/search/search-provider.ts)) backed by [`PostgresSearchProvider`](../src/providers/search/postgres-search.provider.ts) (PostgreSQL FTS + GIN indexes + non-fabricated view/save/click popularity & trending) and unconfigured-mode [`FixtureSearchProvider`](../src/providers/search/fixture-search.provider.ts)
+- [x] Storefront discovery API endpoints (`/api/catalog/search`, `/api/catalog/views`, `/api/catalog/compare`, `/api/catalog/feedback`, `/api/catalog/items`) plus search autocomplete suggestions, recent searches (`localStorage` + signed-in `search_history`), and popular search queries
+- [x] Composable URL-driven filtering (`category`, `brand`, `minPrice`, `maxPrice`, `minDiscount`, `maxDiscount`, `marketplace`, `availability`, `size`, `color`, `minRating` only when rated items exist), 7 sorting modes, indexable `/men/<department>/<category>` subcategory routes, and `/go/[offerId]` external purchase flow with explicit disclosure
+- [x] Multi-image zoom/lightbox gallery with authentic `ORBIT_360` & `.glb`/`.gltf` gating, side-by-side `/compare` workbench with `validateComparisonCompatibility`, dual-mode `/saved` persistence, `/history` price ledger & recently viewed tracker, strictly separated rating/review panels, and [Discovery & Search Architecture Guide](architecture/discovery-search-engine.md)
+- [x] Discovery unit tests (`tests/unit/discovery-engine.test.tsx`), catalog API integration tests (`tests/integration/discovery-routes.test.ts`), live Supabase discovery & feedback RLS tests (`tests/db/supabase-discovery-engine.test.ts`), and Playwright discovery E2E tests (`tests/e2e/discovery.spec.ts`)

@@ -3,11 +3,13 @@ import "server-only";
 import { z } from "zod";
 import type { Tables } from "@/lib/db/types";
 import {
+  recordSearchHistorySchema,
   saveProductSchema,
   updateNotificationPreferencesSchema,
   updateProfileSchema,
   updateUserPreferencesSchema,
   uuidSchema,
+  type RecordSearchHistoryInput,
   type SaveProductInput,
   type UpdateNotificationPreferencesInput,
   type UpdateProfileInput,
@@ -393,6 +395,32 @@ export async function listSearchHistory(
     throw mapDatabaseError(error, "listSearchHistory");
   }
   return data ?? [];
+}
+
+export async function recordSearchHistory(
+  client: AppSupabaseClient,
+  userId: string,
+  rawInput: RecordSearchHistoryInput,
+): Promise<SearchHistoryRow> {
+  const validUserId = parseWithSchema(uuidSchema, userId);
+  const input = parseWithSchema(
+    recordSearchHistorySchema,
+    rawInput,
+    "Invalid search history payload.",
+  );
+
+  const { data, error } = await client
+    .from("search_history")
+    .insert({
+      user_id: validUserId,
+      query_text: input.queryText,
+      department_filter: input.departmentFilter ?? null,
+      result_count: input.resultCount,
+    })
+    .select("*")
+    .single();
+
+  return unwrapData(data, error, "recordSearchHistory");
 }
 
 export async function listNotifications(

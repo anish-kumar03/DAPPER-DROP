@@ -89,7 +89,7 @@ ON CONFLICT (marketplace_id, external_category_id) DO NOTHING;
 -- ============================================================================
 -- 4. PRODUCTS (Demonstrating AFFILIATE, MANUAL, OWNED + DRAFT visibility)
 -- ============================================================================
-INSERT INTO public.products (id, slug, title, description, brand_id, category_id, product_type, publishing_status, featured_status)
+INSERT INTO public.products (id, slug, title, description, brand_id, category_id, product_type, publishing_status, featured_status, specifications)
 VALUES
   (
     '40000000-0000-4000-8000-000000000001',
@@ -100,7 +100,8 @@ VALUES
     '10000000-0000-4000-8000-000000000101',
     'AFFILIATE',
     'PUBLISHED',
-    'FEATURED'
+    'FEATURED',
+    '[{"key":"Fabric","value":"100% Combed Cotton Oxford","group":"Material"},{"key":"Fit","value":"Tailored Regular","group":"Sizing"},{"key":"Collar","value":"Soft-Roll Button-Down","group":"Construction"}]'::jsonb
   ),
   (
     '40000000-0000-4000-8000-000000000002',
@@ -111,7 +112,8 @@ VALUES
     '10000000-0000-4000-8000-000000000201',
     'MANUAL',
     'PUBLISHED',
-    'TRENDING'
+    'TRENDING',
+    '[{"key":"Upper Material","value":"Full-Grain Leather","group":"Material"},{"key":"Sole","value":"Stitched Rubber Cup Sole","group":"Construction"},{"key":"Lining","value":"Breathable Pigskin Leather","group":"Comfort"}]'::jsonb
   ),
   (
     '40000000-0000-4000-8000-000000000003',
@@ -122,7 +124,8 @@ VALUES
     '10000000-0000-4000-8000-000000000102',
     'OWNED',
     'PUBLISHED',
-    'HERO'
+    'HERO',
+    '[{"key":"Jersey Weight","value":"220 GSM Supima Cotton","group":"Material"},{"key":"Cardholder","value":"Full-Grain Vegetable Tanned","group":"Accessories"}]'::jsonb
   ),
   (
     '40000000-0000-4000-8000-000000000004',
@@ -133,13 +136,15 @@ VALUES
     '10000000-0000-4000-8000-000000000109',
     'MANUAL',
     'DRAFT',
-    'NONE'
+    'NONE',
+    '[]'::jsonb
   )
 ON CONFLICT (slug) DO UPDATE SET
   title = EXCLUDED.title,
   product_type = EXCLUDED.product_type,
   publishing_status = EXCLUDED.publishing_status,
-  featured_status = EXCLUDED.featured_status;
+  featured_status = EXCLUDED.featured_status,
+  specifications = EXCLUDED.specifications;
 
 INSERT INTO public.product_categories (product_id, category_id, is_primary)
 VALUES
@@ -228,6 +233,21 @@ VALUES
     'https://dapperdrop.online/deals?preview=dd-man-crt-002',
     3199.00,
     5499.00,
+    'INR',
+    'IN_STOCK',
+    'ADMIN_MANUAL',
+    'ACTIVE',
+    true
+  ),
+  (
+    '50000000-0000-4000-8000-000000000004',
+    '40000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000002',
+    'DD-OWN-CAP-003',
+    'https://dapperdrop.online/product/dapper-drop-capsule-wardrobe-kit',
+    'https://dapperdrop.online/deals?preview=dd-own-cap-003',
+    2499.00,
+    3999.00,
     'INR',
     'IN_STOCK',
     'ADMIN_MANUAL',

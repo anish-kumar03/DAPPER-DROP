@@ -1,179 +1,346 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, Scale } from "lucide-react";
-import { DealBadge } from "@/components/common/deal-badge";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
 import { StockBadge } from "@/components/common/stock-badge";
 import { Button } from "@/components/ui/button";
 import { FixtureProductArtwork } from "@/features/catalog/components/fixture-product-artwork";
-import { DEMO_FIXTURE_PRODUCTS } from "@/features/catalog/data/fixtures";
+import { validateComparisonCompatibility } from "@/features/catalog/utils/catalog-query";
+import type { DiscoveryCatalogItem } from "@/providers/search/search-provider";
+import type { DiscoveryCompareItem } from "@/repositories/discovery.repository";
+import { formatMinorUnits } from "@/utils/format";
 
-export function CompareProductsClient() {
-  const defaultIds = DEMO_FIXTURE_PRODUCTS.slice(0, 3).map((p) => p.id);
-  const [selectedIds, setSelectedIds] = useState<string[]>(defaultIds);
+interface CompareProductsClientProps {
+  initialItems: readonly DiscoveryCompareItem[];
+  availableOptions: readonly DiscoveryCatalogItem[];
+  dataMode: "database" | "fixture";
+}
 
-  const selectedProducts = DEMO_FIXTURE_PRODUCTS.filter((p) =>
-    selectedIds.includes(p.id),
+export function CompareProductsClient({
+  initialItems,
+  availableOptions,
+  dataMode,
+}: CompareProductsClientProps) {
+  const router = useRouter();
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() =>
+    initialItems.map((item) => item.slug).slice(0, 4),
   );
 
-  function toggleSelection(productId: string) {
-    setSelectedIds((prev) => {
-      if (prev.includes(productId)) {
-        return prev.length > 1 ? prev.filter((id) => id !== productId) : prev;
+  const selectedItems = useMemo(() => {
+    const bySlug = new Map<string, DiscoveryCompareItem>();
+    for (const item of initialItems) {
+      bySlug.set(item.slug, item);
+    }
+    return selectedSlugs
+      .map((slug) => bySlug.get(slug))
+      .filter((entry): entry is DiscoveryCompareItem => entry !== undefined);
+  }, [initialItems, selectedSlugs]);
+
+  const compatibility = useMemo(
+    () => validateComparisonCompatibility(selectedItems),
+    [selectedItems],
+  );
+
+  const allSpecKeys = useMemo(() => {
+    const keys: string[] = [];
+    const seen = new Set<string>();
+    for (const item of selectedItems) {
+      for (const spec of item.specifications) {
+        const displayKey = spec.label ?? spec.key;
+        if (!seen.has(displayKey)) {
+          seen.add(displayKey);
+          keys.push(displayKey);
+        }
       }
-      return [...prev.slice(-2), productId];
-    });
+    }
+    return keys;
+  }, [selectedItems]);
+
+  function toggleSlug(slug: string) {
+    const exists = selectedSlugs.includes(slug);
+    const nextSlugs = exists
+      ? selectedSlugs.filter((item) => item !== slug)
+      : [...selectedSlugs.slice(-3), slug];
+
+    setSelectedSlugs(nextSlugs);
+
+    const qs =
+      nextSlugs.length > 0 ? `?ids=${encodeURIComponent(nextSlugs.join(","))}` : "";
+    router.push(`/compare${qs}`);
   }
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Scale className="size-4 text-[#2C6B9E]" aria-hidden="true" />
-            Select up to 3 sample fixtures to compare
+      <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Select up to 4 products to compare side-by-side (
+            {dataMode === "database" ? "Live Catalog" : "Fixture Preview"})
           </p>
           <span className="text-xs text-muted-foreground">
-            {selectedProducts.length} / 3 active
+            {selectedSlugs.length} / 4 selected
           </span>
         </div>
+
         <div className="flex flex-wrap gap-2">
-          {DEMO_FIXTURE_PRODUCTS.slice(0, 8).map((product) => {
-            const active = selectedIds.includes(product.id);
+          {availableOptions.map((option) => {
+            const active = selectedSlugs.includes(option.slug);
             return (
               <button
-                key={product.id}
+                key={option.id}
                 type="button"
+                onClick={() => toggleSlug(option.slug)}
                 aria-pressed={active}
-                onClick={() => toggleSelection(product.id)}
                 className={
                   active
-                    ? "rounded-full border border-[#66B3ED] bg-[#8FC9F4] px-3 py-1 text-xs font-semibold text-[#172B40]"
-                    : "rounded-full border border-border bg-[#F7FAFD] px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-[#EAF5FF] hover:text-foreground"
+                    ? "rounded-full border border-[#8FC9F4] bg-[#EAF5FF] px-3 py-1.5 text-xs font-semibold text-[#172B40]"
+                    : "rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
                 }
               >
-                {product.title}
+                {option.brand}: {option.title}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-white">
-        <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-border bg-[#F7FAFD]">
-              <th className="w-44 p-4 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Attribute
-              </th>
-              {selectedProducts.map((product) => (
-                <th key={product.id} className="p-4 align-top">
-                  <div className="space-y-3">
-                    <div className="h-28">
-                      <FixtureProductArtwork
-                        department={product.department}
-                        subcategoryLabel={product.subcategoryLabel}
-                        viewLabel="FIXTURE"
-                      />
-                    </div>
-                    <Link
-                      href={`/product/${product.slug}`}
-                      className="block font-bold text-foreground hover:text-[#2C6B9E]"
-                    >
-                      {product.title}
-                    </Link>
-                  </div>
+      {compatibility.warning ? (
+        <div
+          role="status"
+          className={
+            compatibility.compatible
+              ? "flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-50 p-4 text-xs text-amber-950"
+              : "flex items-start gap-2.5 rounded-xl border border-[#E65C5C]/40 bg-[#FDEEEE] p-4 text-xs text-[#8C1F1F]"
+          }
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">
+              {compatibility.compatible
+                ? "Cross-Category Notice"
+                : "Category Compatibility Warning"}
+            </p>
+            <p className="mt-0.5">{compatibility.warning}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {selectedItems.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+          Select at least one product above or click &ldquo;Compare&rdquo; from any
+          product page to populate this comparison workbench.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-border bg-[#F7FAFD]">
+                <th className="w-48 p-4 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  Attribute
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">Brand</th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4 font-medium text-foreground">
-                  {product.brand}
+                {selectedItems.map((product) => (
+                  <th key={product.id} className="min-w-[210px] p-4 align-top">
+                    <div className="space-y-3">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-white">
+                        {product.imageUrl ? (
+                          <Image
+                            src={product.imageUrl}
+                            alt={product.imageAlt}
+                            fill
+                            unoptimized
+                            sizes="220px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <FixtureProductArtwork
+                            department={product.department}
+                            subcategoryLabel={product.categoryName}
+                            viewLabel={product.isFixture ? "DEV FIXTURE" : "CATALOG"}
+                          />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-[11px] font-semibold tracking-wide text-[#4E6075] uppercase">
+                          {product.brand}
+                        </p>
+                        <Link
+                          href={`/product/${encodeURIComponent(product.slug)}`}
+                          className="line-clamp-2 text-sm font-semibold text-foreground hover:underline"
+                        >
+                          {product.title}
+                        </Link>
+                      </div>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/80 text-xs">
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Price, MRP & Discount
                 </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">
-                Pricing (Fixture)
-              </th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4">
-                  <PriceDisplay
-                    originalPriceMinor={product.originalPriceMinor}
-                    salePriceMinor={product.salePriceMinor}
-                    size="sm"
-                    isFixture
-                  />
+                {selectedItems.map((product) => (
+                  <td key={product.id} className="p-4 align-top">
+                    <PriceDisplay
+                      originalPriceMinor={product.originalPriceMinor}
+                      salePriceMinor={product.salePriceMinor}
+                      currency={product.currency}
+                      size="sm"
+                      isFixture={product.isFixture}
+                    />
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Availability & Retailer
                 </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">
-                Availability
-              </th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4">
-                  <StockBadge status={product.stockStatus} />
+                {selectedItems.map((product) => (
+                  <td key={product.id} className="space-y-1.5 p-4 align-top">
+                    <StockBadge status={product.stockStatus} />
+                    <p className="font-medium text-foreground">
+                      {product.marketplaceName ?? "Partner Retailer"}
+                    </p>
+                    {product.sellerName ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        Seller: {product.sellerName}
+                        {product.sellerRating !== null
+                          ? ` (${product.sellerRating.toFixed(1)}★ seller)`
+                          : ""}
+                      </p>
+                    ) : null}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Product Rating
                 </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">
-                Rating Status
-              </th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4">
-                  <RatingDisplay
-                    rating={product.fixtureRating}
-                    reviewCount={product.fixtureRatingCount}
-                    isFixture
-                  />
+                {selectedItems.map((product) => (
+                  <td key={product.id} className="p-4 align-top">
+                    <RatingDisplay
+                      rating={product.productRating}
+                      reviewCount={product.productRatingCount}
+                      isFixture={product.isFixture}
+                    />
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Price History Snapshot
                 </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">
-                Deal Label
-              </th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4">
-                  <DealBadge label={product.dealLabel} variant="sale" />
+                {selectedItems.map((product) => (
+                  <td key={product.id} className="p-4 align-top text-muted-foreground">
+                    {product.latestPriceChange ? (
+                      <div className="space-y-0.5">
+                        <p className="font-semibold text-foreground">
+                          Latest:{" "}
+                          {formatMinorUnits(
+                            product.latestPriceChange.newPriceMinor,
+                            product.currency,
+                          )}
+                        </p>
+                        {product.latestPriceChange.previousPriceMinor !== null ? (
+                          <p>
+                            Previous:{" "}
+                            {formatMinorUnits(
+                              product.latestPriceChange.previousPriceMinor,
+                              product.currency,
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span>No recorded price transitions yet</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Sizes & Colours
                 </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-4 text-xs font-semibold text-muted-foreground">
-                Retailer Link
-              </th>
-              {selectedProducts.map((product) => (
-                <td key={product.id} className="p-4">
-                  <Button
-                    asChild
-                    size="sm"
-                    className="bg-[#8FC9F4] text-[#172B40] hover:bg-[#66B3ED]"
+                {selectedItems.map((product) => (
+                  <td
+                    key={product.id}
+                    className="space-y-1 p-4 align-top text-foreground"
                   >
-                    <a
-                      href={product.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                    >
-                      <span>Visit Retailer</span>
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                    </a>
-                  </Button>
-                </td>
+                    <p>
+                      <span className="font-medium">Sizes:</span>{" "}
+                      {product.availableSizes.length > 0
+                        ? product.availableSizes.join(", ")
+                        : "Standard"}
+                    </p>
+                    {product.availableColors.length > 0 ? (
+                      <p>
+                        <span className="font-medium">Colours:</span>{" "}
+                        {product.availableColors.join(", ")}
+                      </p>
+                    ) : null}
+                  </td>
+                ))}
+              </tr>
+              {allSpecKeys.map((specKey) => (
+                <tr key={specKey}>
+                  <td className="p-4 font-semibold text-muted-foreground">{specKey}</td>
+                  {selectedItems.map((product) => {
+                    const matchedSpec = product.specifications.find(
+                      (s) => (s.label ?? s.key) === specKey,
+                    );
+                    return (
+                      <td key={product.id} className="p-4 align-top text-foreground">
+                        {matchedSpec ? matchedSpec.value : "—"}
+                      </td>
+                    );
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <tr>
+                <td className="p-4 font-semibold text-muted-foreground">
+                  Partner Action
+                </td>
+                {selectedItems.map((product) => {
+                  const ctaHref =
+                    !product.isFixture && product.primaryOfferId
+                      ? `/go/${encodeURIComponent(product.primaryOfferId)}`
+                      : !product.isFixture
+                        ? `/product/${encodeURIComponent(product.slug)}`
+                        : product.externalFallbackUrl;
+                  const internalOnly = !product.isFixture && !product.primaryOfferId;
+
+                  return (
+                    <td key={product.id} className="p-4 align-top">
+                      {internalOnly ? (
+                        <Button asChild size="sm" variant="outline" className="w-full">
+                          <Link href={ctaHref}>Inspect Product</Link>
+                        </Button>
+                      ) : (
+                        <Button asChild size="sm" variant="outline" className="w-full">
+                          <a
+                            href={ctaHref}
+                            target="_blank"
+                            rel="noopener noreferrer sponsored"
+                          >
+                            Buy on {product.marketplaceName ?? "Retailer"}
+                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                          </a>
+                        </Button>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

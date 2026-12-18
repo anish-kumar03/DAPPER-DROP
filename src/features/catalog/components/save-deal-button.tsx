@@ -1,52 +1,67 @@
 "use client";
 
-import { Bookmark } from "lucide-react";
-import { cn } from "cn";
+import { Heart } from "lucide-react";
 import { useToast } from "@/components/common/toast-provider";
 import { Button } from "@/components/ui/button";
 import { useSavedDeals } from "@/features/saved/saved-deals-context";
+import { cn } from "cn";
 
 interface SaveDealButtonProps {
   productId: string;
   productTitle: string;
-  size?: "sm" | "default" | "lg";
+  offerId?: string | null;
+  size?: "sm" | "md";
   className?: string;
 }
 
 export function SaveDealButton({
   productId,
   productTitle,
+  offerId,
   size = "sm",
   className,
 }: SaveDealButtonProps) {
-  const { isSaved, toggleSaved, hydrated } = useSavedDeals();
+  const { isSaved, toggleSaved, hydrated, storageMode } = useSavedDeals();
   const { showToast } = useToast();
-  const saved = hydrated && isSaved(productId);
+
+  const saved = hydrated ? isSaved(productId) : false;
 
   function handleToggle() {
-    const nowSaved = toggleSaved(productId);
+    const added = toggleSaved(productId, offerId);
     showToast({
-      title: nowSaved ? "Deal saved" : "Removed from Saved Deals",
-      description: productTitle,
-      tone: nowSaved ? "success" : "info",
+      title: added ? "Saved to Saved Deals" : "Removed from Saved Deals",
+      description: added
+        ? `${productTitle} ${
+            storageMode === "account"
+              ? "synced to your Dapper Drop account."
+              : "stored locally in this browser."
+          }`
+        : `${productTitle} was removed from your saved list.`,
+      tone: added ? "success" : "info",
     });
   }
 
   return (
     <Button
       type="button"
-      size={size}
-      variant={saved ? "secondary" : "outline"}
-      aria-pressed={saved}
+      variant={saved ? "default" : "outline"}
+      size={size === "sm" ? "sm" : "default"}
       onClick={handleToggle}
+      aria-pressed={saved}
+      aria-label={
+        saved ? `Remove ${productTitle} from saved deals` : `Save Deal: ${productTitle}`
+      }
       className={cn(
-        "gap-1.5 font-semibold",
-        saved && "border-[#66B3ED] bg-[#EAF5FF] text-[#172B40]",
+        "gap-1.5",
+        saved && "border-[#66B3ED] bg-[#EAF5FF] text-[#172B40] hover:bg-[#8FC9F4]/40",
         className,
       )}
     >
-      <Bookmark
-        className={cn("size-3.5", saved && "fill-[#172B40] text-[#172B40]")}
+      <Heart
+        className={cn(
+          "size-4",
+          saved ? "fill-[#E65C5C] text-[#E65C5C]" : "text-current",
+        )}
         aria-hidden="true"
       />
       <span>{saved ? "Saved" : "Save Deal"}</span>

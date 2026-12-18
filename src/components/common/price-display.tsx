@@ -20,8 +20,22 @@ export function PriceDisplay({
   isFixture = true,
   className,
 }: PriceDisplayProps) {
+  if (salePriceMinor <= 0 || originalPriceMinor <= 0) {
+    return (
+      <div className={cn("space-y-0.5", className)}>
+        <p className="text-sm font-medium text-muted-foreground">
+          Pricing currently unavailable
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          Check partner retailer listing for current offer.
+        </p>
+      </div>
+    );
+  }
+
+  const safeOriginal = Math.max(originalPriceMinor, salePriceMinor);
   const { discountPercent, savingsMinor } = calculateDealMetrics(
-    originalPriceMinor,
+    safeOriginal,
     salePriceMinor,
   );
 
@@ -34,9 +48,9 @@ export function PriceDisplay({
         <span className={cn("dd-text-price text-foreground", saleSize)}>
           {formatMinorUnits(salePriceMinor, currency)}
         </span>
-        {originalPriceMinor > salePriceMinor ? (
+        {safeOriginal > salePriceMinor ? (
           <span className="dd-text-price text-xs font-normal text-muted-foreground line-through">
-            {formatMinorUnits(originalPriceMinor, currency)}
+            {formatMinorUnits(safeOriginal, currency)}
           </span>
         ) : null}
         {discountPercent > 0 ? (
