@@ -12,24 +12,28 @@
 │   ├── database/                  # ERD, data dictionary, and migration/rollback guides
 │   ├── deployment/                # Local development and Docker container guides
 │   ├── integrations/              # Flipkart Affiliate API registration, endpoints, and mapping guide
+│   ├── operations/                # Automated deal lifecycle, sync schedules, freshness rules & recovery runbook
 │   ├── security/                  # Security baseline, SMTP/SMS/DLT auth architecture & threat boundaries
 │   └── PROJECT-ROADMAP.md         # 12-phase engineering roadmap and completion tracking
 ├── public/
 │   ├── brand/                     # Original SVG logo & monogram mark assets
 │   └── campaigns/                 # AI-generated editorial campaign banners (separate from product photos)
 ├── supabase/
-│   ├── functions/health-check/    # Supabase Edge Function runtime foundation
-│   ├── migrations/                # Version-controlled PostgreSQL schema, RLS, FTS, and storage migrations
+│   ├── functions/
+│   │   ├── health-check/          # Supabase Edge Function runtime health check
+│   │   └── scheduled-sync/        # Serverless cron dispatcher forwarding CRON_SECRET jobs to `/api/cron/*`
+│   ├── migrations/                # Version-controlled PostgreSQL schema, RLS, FTS, automation, and storage migrations
 │   ├── templates/                 # Custom transactional HTML OTP & callback templates
 │   ├── config.jsonc               # Local Supabase CLI stack configuration
 │   └── seed.sql                   # Deterministic local development seed script
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
-│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, integrations, analytics, audit-logs, users)
-│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations & RBAC `/api/admin/*` endpoints
+│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, homepage, integrations, automation, analytics, audit-logs, users)
+│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations, `/api/cron/*`, `/api/notifications/unsubscribe` & `/api/admin/*` endpoints
 │   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
 │   │   ├── go/[offerId]/          # Validated click-tracking outbound affiliate redirect handler
+│   │   ├── notifications/unsubscribe/ # Signed one-click email alert opt-out landing route
 │   │   ├── brands/                # Brand directory route
 │   │   ├── compare/               # Side-by-side product comparison workspace
 │   │   ├── deals/                 # Filterable deals discovery route
@@ -57,20 +61,21 @@
 │   │   ├── alerts/                # Price-drop notification channel validation schemas
 │   │   ├── auth/                  # Passwordless OTP forms, abuse guard, Indian +91 normalization & redirect helpers
 │   │   ├── catalog/               # ProductCard, ProductGrid, FilterSidebar, SortDropdown, ProductGallery, BrandCard, CategoryTile, query utils, dev fixtures
-│   │   ├── deals/                 # Deal validation schemas and pure discount math utilities
+│   │   ├── deals/                 # Deal schemas, discount math, lifecycle freshness, deal classification & price-history window analyzers
 │   │   ├── home/                  # Editable homepage renderer, section header, newsletter preview
 │   │   └── saved/                 # SavedDealsProvider (useSyncExternalStore) and SavedDealsClient
 │   ├── hooks/                     # Reusable Client Component React hooks
 │   ├── lib/
-│   │   ├── auth/                  # Session DAL (session.ts), cookie hardening (cookies.ts), RBAC (roles.ts), HTTP mappers
+│   │   ├── auth/                  # Session DAL (session.ts), cron Bearer validator (cron.ts), cookies, RBAC (roles.ts), HTTP mappers
 │   │   ├── db/                    # Supabase browser, SSR server, and admin clients + DB types
 │   │   ├── utils.ts               # shadcn cn utility re-export
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/
 │   │   ├── marketplace/           # MarketplaceProvider contract, FlipkartAffiliateProvider, Zod API schemas, MockDevMarketplaceProvider & registry
+│   │   ├── notifications/         # Transactional email transport (NodemailerSmtpProvider) & future PushNotificationProvider interface
 │   │   └── search/                # SearchProvider contract, PostgresSearchProvider (FTS), FixtureSearchProvider & registry
-│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, discovery, offer, user, role, admin, marketplace)
-│   ├── services/                  # Server-only orchestration (admin-cms, marketplace-sync, outbound-redirect, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
+│   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, discovery, offer, automation, user, role, admin, marketplace)
+│   ├── services/                  # Server-only orchestration (admin-cms, deal-automation, retry, notification-dispatch, unsubscribe-token, marketplace-sync, outbound-redirect, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
 │   ├── types/                     # Shared API response and domain contracts
 │   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
 │   └── proxy.ts                   # Next.js 16 session refresh and private-route fail-closed proxy

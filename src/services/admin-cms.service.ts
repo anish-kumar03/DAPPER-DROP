@@ -7,14 +7,20 @@ import {
   adminUserModerationSchema,
   type AdminProductCmsInput,
 } from "@/features/admin/schemas";
+import {
+  DEFAULT_STALE_AFTER_HOURS,
+  evaluateDealPriceTransition,
+} from "@/features/deals/utils/deal-lifecycle";
 import type { DatabaseAppRole } from "@/lib/auth/roles";
 import { isSuperAdminRole } from "@/lib/auth/roles";
 import {
+  editorialLabelSchema,
   upsertBannerSchema,
   upsertBrandSchema,
   upsertCategorySchema,
   upsertHomepageSectionSchema,
   uuidSchema,
+  type EditorialLabelInput,
   type UpsertBannerInput,
   type UpsertBrandInput,
   type UpsertCategoryInput,
@@ -46,6 +52,22 @@ export interface MaskedAdminUserRow {
   roles: DatabaseAppRole[];
 }
 
+function sanitizeEditorialLabels(
+  labels: readonly string[] | null | undefined,
+): EditorialLabelInput[] {
+  if (!labels) {
+    return [];
+  }
+  const valid: EditorialLabelInput[] = [];
+  for (const label of labels) {
+    const parsed = editorialLabelSchema.safeParse(label);
+    if (parsed.success && !valid.includes(parsed.data)) {
+      valid.push(parsed.data);
+    }
+  }
+  return valid;
+}
+
 function summarizeProductForAudit(
   product: productRepository.AdminProductDetailed | null,
 ): Record<string, unknown> | null {
@@ -59,6 +81,7 @@ function summarizeProductForAudit(
     productType: product.product_type,
     publishingStatus: product.publishing_status,
     featuredStatus: product.featured_status,
+    editorialLabels: product.editorial_labels,
     internalSku: product.internal_sku,
     offerCount: product.offers.length,
     variantCount: product.variants.length,
@@ -117,6 +140,7 @@ export async function saveAdminProductWithAudit(params: {
     productType: input.productType,
     publishingStatus: input.publishingStatus,
     featuredStatus: input.featuredStatus,
+    editorialLabels: input.editorialLabels,
     ownershipOwner: input.ownershipOwner ?? null,
     internalSku: input.internalSku ?? null,
     ownedInventoryQuantity: input.ownedInventoryQuantity ?? null,
@@ -135,6 +159,17 @@ export async function saveAdminProductWithAudit(params: {
         o.marketplace_id === input.offer?.marketplaceId || o.id === input.offer?.id,
     );
 
+    const checkedAtIso = input.offer.lastCheckedAt ?? new Date().toISOString();
+    const checkedAtMs = Date.parse(checkedAtIso);
+    const verifiedUntilIso = new Date(
+      (Number.isFinite(checkedAtMs) ? checkedAtMs : Date.now()) +
+        DEFAULT_STALE_AFTER_HOURS * 60 * 60 * 1000,
+    ).toISOString();
+    const expiryMs = input.offer.offerExpiry
+      ? Date.parse(input.offer.offerExpiry)
+      : Number.NaN;
+    const isExpired = Number.isFinite(expiryMs) && expiryMs <= Date.now();
+
     const savedOffer = await offerRepository.upsertOffer(params.client, {
       id: input.offer.id ?? previousOffer?.id,
       productId: savedProduct.id,
@@ -146,20 +181,37 @@ export async function saveAdminProductWithAudit(params: {
       mrp: input.offer.originalPrice ?? null,
       currency: input.offer.currency,
       stockStatus: input.offer.stockStatus,
-      lastCheckedAt: input.offer.lastCheckedAt ?? new Date().toISOString(),
+      lastCheckedAt: checkedAtIso,
+      verifiedUntil: verifiedUntilIso,
+      staleAfterHours: DEFAULT_STALE_AFTER_HOURS,
       offerExpiry: input.offer.offerExpiry ?? null,
       dataSource: input.productType === "AFFILIATE" ? "API_FEED" : "ADMIN_MANUAL",
       syncStatus: "ACTIVE",
+      dealStatus: isExpired ? "EXPIRED" : "ACTIVE",
+      failureStreak: 0,
       isActive: true,
     });
 
-    if (!previousOffer || previousOffer.selling_price !== savedOffer.selling_price) {
+    const priceTransition = evaluateDealPriceTransition({
+      previousSellingDecimal: previousOffer?.selling_price ?? null,
+      previousMrpDecimal: previousOffer?.mrp ?? null,
+      nextSellingDecimal: savedOffer.selling_price,
+      nextMrpDecimal: savedOffer.mrp ?? null,
+    });
+
+    if (priceTransition.shouldRecordHistory) {
       await offerRepository.recordPriceObservation(params.client, {
         offerId: savedOffer.id,
         productId: savedProduct.id,
         marketplaceId: savedOffer.marketplace_id,
         previousPrice: previousOffer?.selling_price ?? null,
         newPrice: savedOffer.selling_price,
+        previousMrp: previousOffer?.mrp ?? null,
+        newMrp: savedOffer.mrp ?? null,
+        changeType:
+          priceTransition.changeType === "NO_CHANGE"
+            ? "MRP_CHANGE"
+            : priceTransition.changeType,
         currency: input.offer.currency,
         sourceReference: `admin:${params.actorUserId.slice(0, 8)}`,
       });
@@ -232,6 +284,7 @@ export async function runProductQuickActionWithAudit(params: {
       productType: existing.product_type,
       publishingStatus: "DRAFT",
       featuredStatus: "NONE",
+      editorialLabels: sanitizeEditorialLabels(existing.editorial_labels),
       ownershipOwner: existing.ownership_owner,
       internalSku: existing.internal_sku
         ? `${existing.internal_sku}-COPY-${suffix}`
@@ -308,6 +361,7 @@ export async function runProductQuickActionWithAudit(params: {
     productType: existing.product_type,
     publishingStatus: nextStatus,
     featuredStatus: existing.featured_status,
+    editorialLabels: sanitizeEditorialLabels(existing.editorial_labels),
     ownershipOwner: existing.ownership_owner,
     internalSku: existing.internal_sku,
     ownedInventoryQuantity: existing.owned_inventory_quantity,

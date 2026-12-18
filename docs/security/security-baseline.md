@@ -49,3 +49,9 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 
 - **Public Catalog Visibility Boundary**: `search_discovery_products`, `/product/[slug]`, `/compare`, and category pages enforce `publishing_status = 'PUBLISHED' AND is_demo = false` so unpublished drafts, archived items, and mock demo entries are never disclosed publicly.
 - **Feedback & Session Protection**: `/api/catalog/feedback` `POST` enforces verified Supabase user authentication via `requireAuthApiContext()` alongside PostgreSQL RLS ownership checks (`auth.uid() = user_id`), and batch catalog endpoints validate identifier formats via Zod before database resolution.
+
+## 9. Scheduled Jobs, Verified-Deal Alerts & Unsubscribe Security
+
+- **Fail-Closed Cron Authorization (`src/lib/auth/cron.ts`)**: `POST /api/cron/sync`, `POST /api/cron/lifecycle`, `POST /api/cron/notifications`, and `supabase/functions/scheduled-sync/index.ts` reject all calls unless `CRON_SECRET` (`>= 32` chars) is configured and matches the supplied Bearer token using SHA-256 constant-time digest verification (`timingSafeEqual`).
+- **Automation & Dead-Letter Table RLS**: `automation_job_runs`, `failed_sync_jobs`, and `operational_alerts` enforce `public.is_admin(auth.uid())` policies so anonymous visitors and regular customers cannot inspect internal job payloads, sync errors, or operational alerts.
+- **Verified-Only Notification Gate & HMAC Unsubscribe**: User deal alerts never fire for `DRAFT`, `ARCHIVED`, `is_demo`, `PAUSED`, `EXPIRED`, `UNAVAILABLE`, or stale `NEEDS_VERIFICATION` offers. Unsubscribe links use signed HMAC-SHA256 tokens (`src/services/unsubscribe-token.service.ts`) verified via `timingSafeEqual` before mutating notification preferences cleanly.

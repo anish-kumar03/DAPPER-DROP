@@ -71,3 +71,7 @@ Outbound retailer clicks route through [`GET /go/[offerId]`](../../src/app/go/%5
 2. Rejects inactive, unpublished (`DRAFT`/`ARCHIVED`), demo (`is_demo = true`), or expired (`offer_expiry <= now()`) offers gracefully (`404`/`410`).
 3. Enforces exact hostname validation against `marketplaces.allowed_redirect_hosts` (`flipkart.com`, `www.flipkart.com`, `dl.flipkart.com`, `fkrt.it`, `dapperdrop.online`), blocking user-info phishing and open redirects (`400`).
 4. Appends an anonymized record (`user_id`, hashed session key, sanitized referrer pathname) into `outbound_clicks` before returning an HTTP `302` redirect with `Cache-Control: no-store`.
+
+## 7. Scheduled Synchronization & Freshness Lifecycle
+
+Ongoing scheduled Delta Feeds (30-minute cadence), daily Full Category reconciliations, stale offer degradation (`24h` default freshness window -> `NEEDS_VERIFICATION` & `UNKNOWN` stock), dead-letter retries, and verified email alerting are documented in [Automation, Sync Schedule & Alerting Guide](../operations/automation-sync-and-alerts.md).

@@ -362,6 +362,18 @@ export function IntegrationsManager({ status }: IntegrationsManagerProps) {
             </Button>
           </div>
         </form>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[#F7FAFD] px-3.5 py-2.5 text-xs">
+          <span className="text-muted-foreground">
+            Monitor scheduled cron runs, stale offer windows, failed-job dead-letter
+            retries, and alert delivery logs in Automation.
+          </span>
+          <Link
+            href="/admin/automation"
+            className="font-semibold text-[#172B40] underline underline-offset-4 hover:text-[#2C6B9E]"
+          >
+            Open Automation Panel
+          </Link>
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

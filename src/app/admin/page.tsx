@@ -145,6 +145,12 @@ async function AdminOverviewContent() {
               </Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href="/admin/automation">
+                <Activity className="size-4" aria-hidden="true" />
+                Automation Panel
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/admin/homepage">
                 <LayoutTemplate className="size-4" aria-hidden="true" />
                 Homepage CMS
@@ -332,6 +338,17 @@ async function AdminOverviewContent() {
           ) : null}
 
           <div className="mt-4 flex flex-col gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full justify-between"
+            >
+              <Link href="/admin/automation">
+                <span>Deal &amp; Stock Automation Panel</span>
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
             <Button
               asChild
               variant="outline"

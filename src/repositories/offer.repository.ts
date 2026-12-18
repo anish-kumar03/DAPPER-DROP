@@ -132,8 +132,14 @@ export async function upsertOffer(
         offer_expiry: input.offerExpiry ?? null,
         data_source: input.dataSource,
         sync_status: input.syncStatus,
+        deal_status: input.dealStatus,
+        verified_until: input.verifiedUntil ?? null,
+        stale_after_hours: input.staleAfterHours,
+        failure_streak: input.failureStreak,
         is_active: input.isActive,
         seller_name: input.sellerName ?? null,
+        seller_rating: input.sellerRating ?? null,
+        seller_rating_count: input.sellerRatingCount ?? null,
         is_demo: input.isDemo,
       },
       { onConflict: "marketplace_id,external_product_id" },
@@ -162,6 +168,9 @@ export async function recordPriceObservation(
       marketplace_id: input.marketplaceId,
       previous_price: input.previousPrice ?? null,
       new_price: input.newPrice,
+      previous_mrp: input.previousMrp ?? null,
+      new_mrp: input.newMrp ?? null,
+      change_type: input.changeType,
       currency: input.currency,
       observed_at: input.observedAt ?? new Date().toISOString(),
       source_reference: input.sourceReference,
@@ -206,7 +215,15 @@ export async function recordDealEvent(
     offerId: string;
     productId: string;
     marketplaceId: string;
-    eventType: "PRICE_DROP" | "HISTORICAL_LOW" | "BACK_IN_STOCK" | "DEAL_EXPIRING";
+    eventType:
+      | "PRICE_DROP"
+      | "PRICE_INCREASE"
+      | "HISTORICAL_LOW"
+      | "BACK_IN_STOCK"
+      | "OUT_OF_STOCK"
+      | "DEAL_EXPIRING"
+      | "DEAL_EXPIRED"
+      | "NEEDS_VERIFICATION";
     previousPrice?: number | null;
     newPrice: number;
     discountPercent: number;

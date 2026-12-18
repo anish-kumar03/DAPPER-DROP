@@ -136,6 +136,9 @@ export async function upsertProduct(
     internal_sku: input.productType === "OWNED" ? (input.internalSku ?? null) : null,
     owned_inventory_quantity:
       input.productType === "OWNED" ? (input.ownedInventoryQuantity ?? null) : null,
+    ...(input.editorialLabels !== undefined
+      ? { editorial_labels: input.editorialLabels }
+      : {}),
     is_demo: input.isDemo,
     ...(input.publishingStatus === "PUBLISHED"
       ? { published_at: nowIso, archived_at: null }

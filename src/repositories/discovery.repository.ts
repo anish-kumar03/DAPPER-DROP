@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { resolveStoragePublicUrl } from "@/features/admin/utils/formatters";
 import { calculateDealMetrics } from "@/features/deals/utils/discount";
+import { resolveEffectiveOfferLifecycle } from "@/features/deals/utils/deal-lifecycle";
 import type { Enums, Json } from "@/lib/db/types";
 import {
   createDapperDropFeedbackSchema,
@@ -385,6 +386,24 @@ export async function searchDiscoveryProductsDb(
       row.primary_image_path,
     );
 
+    const rawStockStatus = normalizeStockStatus(row.primary_stock_status);
+    const lifecycle = row.primary_offer_id
+      ? resolveEffectiveOfferLifecycle({
+          dealStatus: row.primary_deal_status ?? "ACTIVE",
+          isActive: true,
+          stockStatus: rawStockStatus,
+          lastCheckedAt: row.primary_last_checked_at,
+          verifiedUntil: row.primary_verified_until,
+          offerExpiry: row.primary_offer_expiry,
+        })
+      : {
+          effectiveLifecycle: "NEEDS_VERIFICATION" as const,
+          isVerifiedFresh: false,
+          isStale: false,
+          effectiveStockStatus: "unknown" as const,
+          notice: null,
+        };
+
     return {
       id: row.product_id,
       slug: row.slug,
@@ -403,7 +422,7 @@ export async function searchDiscoveryProductsDb(
       salePriceMinor,
       currency: "INR",
       discountPercent,
-      stockStatus: normalizeStockStatus(row.primary_stock_status),
+      stockStatus: lifecycle.effectiveStockStatus,
       primaryOfferId: row.primary_offer_id,
       marketplaceCode: row.primary_marketplace_code,
       marketplaceName: row.primary_marketplace_name ?? "Verified Listing",
@@ -416,6 +435,17 @@ export async function searchDiscoveryProductsDb(
       availableColors: row.available_colors ?? [],
       isFixture: false,
       externalFallbackUrl: resolveExternalFallbackUrl(row.slug),
+      dealStatus: lifecycle.effectiveLifecycle,
+      isVerifiedFresh: lifecycle.isVerifiedFresh,
+      isStale: lifecycle.isStale,
+      lastCheckedAt: row.primary_last_checked_at,
+      offerExpiry: row.primary_offer_expiry,
+      featuredStatus: row.featured_status,
+      editorialLabels: row.editorial_labels ?? [],
+      trendingScore: row.trending_score,
+      hasRecentPriceDrop: row.has_recent_price_drop,
+      publishedAt: row.published_at,
+      evaluatedAtMs: Date.now(),
     };
   });
 
@@ -632,7 +662,8 @@ export async function getProductDetailBySlugDb(
       .eq("product_id", product.id)
       .eq("is_active", true)
       .eq("is_demo", false)
-      .eq("sync_status", "ACTIVE")
+      .in("sync_status", ["ACTIVE", "STALE"])
+      .in("deal_status", ["ACTIVE", "NEEDS_VERIFICATION"])
       .eq("marketplace.is_active", true)
       .or(`offer_expiry.is.null,offer_expiry.gt.${nowIso}`)
       .order("selling_price", { ascending: true }),
@@ -707,6 +738,15 @@ export async function getProductDetailBySlugDb(
     .map((offer) => {
       const sellingPriceMinor = toMinorUnits(offer.selling_price);
       const mrpMinor = offer.mrp !== null ? toMinorUnits(offer.mrp) : null;
+      const lifecycle = resolveEffectiveOfferLifecycle({
+        dealStatus: offer.deal_status,
+        isActive: offer.is_active,
+        stockStatus: normalizeStockStatus(offer.stock_status),
+        lastCheckedAt: offer.last_checked_at,
+        verifiedUntil: offer.verified_until,
+        offerExpiry: offer.offer_expiry,
+        staleAfterHours: offer.stale_after_hours,
+      });
       return {
         offerId: offer.id,
         marketplaceId: offer.marketplace.id,
@@ -720,7 +760,7 @@ export async function getProductDetailBySlugDb(
           offer.discount_percent,
         ),
         currency: normalizeCurrency(offer.currency),
-        stockStatus: normalizeStockStatus(offer.stock_status),
+        stockStatus: lifecycle.effectiveStockStatus,
         sellerName: offer.seller_name,
         sellerRating: offer.seller_rating,
         sellerRatingCount: offer.seller_rating_count,
@@ -729,6 +769,11 @@ export async function getProductDetailBySlugDb(
         offerExpiry: offer.offer_expiry,
         dataSource: offer.data_source,
         isDemo: offer.is_demo,
+        dealStatus: lifecycle.effectiveLifecycle,
+        isVerifiedFresh: lifecycle.isVerifiedFresh,
+        isStale: lifecycle.isStale,
+        verifiedUntil: offer.verified_until,
+        staleAfterHours: offer.stale_after_hours,
       };
     })
     .sort((a, b) => {
@@ -787,6 +832,16 @@ export async function getProductDetailBySlugDb(
     ),
   );
 
+  const hasRecentPriceDrop = (dealEventsRes.data ?? []).some((ev) => {
+    if (ev.event_type !== "PRICE_DROP") {
+      return false;
+    }
+    const detectedMs = Date.parse(ev.detected_at);
+    return (
+      Number.isFinite(detectedMs) && Date.now() - detectedMs <= 7 * 24 * 60 * 60 * 1000
+    );
+  });
+
   const primaryImage = mappedImages[0] ?? null;
   const item: DiscoveryCatalogItem = {
     id: product.id,
@@ -819,6 +874,16 @@ export async function getProductDetailBySlugDb(
     availableColors,
     isFixture: false,
     externalFallbackUrl: resolveExternalFallbackUrl(product.slug),
+    dealStatus: primaryOffer?.dealStatus,
+    isVerifiedFresh: primaryOffer?.isVerifiedFresh,
+    isStale: primaryOffer?.isStale,
+    lastCheckedAt: primaryOffer?.lastCheckedAt ?? null,
+    offerExpiry: primaryOffer?.offerExpiry ?? null,
+    featuredStatus: product.featured_status,
+    editorialLabels: product.editorial_labels,
+    hasRecentPriceDrop,
+    publishedAt: product.published_at,
+    evaluatedAtMs: Date.now(),
   };
 
   const similarProducts = similarSearchRes.items
@@ -944,7 +1009,8 @@ export async function getDiscoveryItemsByIdentifiersDb(
       .in("product_id", productIds)
       .eq("is_active", true)
       .eq("is_demo", false)
-      .eq("sync_status", "ACTIVE")
+      .in("sync_status", ["ACTIVE", "STALE"])
+      .in("deal_status", ["ACTIVE", "NEEDS_VERIFICATION"])
       .eq("marketplace.is_active", true)
       .or(`offer_expiry.is.null,offer_expiry.gt.${nowIso}`),
     client
@@ -971,6 +1037,15 @@ export async function getDiscoveryItemsByIdentifiersDb(
       .map((offer) => {
         const sellingPriceMinor = toMinorUnits(offer.selling_price);
         const mrpMinor = offer.mrp !== null ? toMinorUnits(offer.mrp) : null;
+        const lifecycle = resolveEffectiveOfferLifecycle({
+          dealStatus: offer.deal_status,
+          isActive: offer.is_active,
+          stockStatus: normalizeStockStatus(offer.stock_status),
+          lastCheckedAt: offer.last_checked_at,
+          verifiedUntil: offer.verified_until,
+          offerExpiry: offer.offer_expiry,
+          staleAfterHours: offer.stale_after_hours,
+        });
         return {
           offerId: offer.id,
           marketplaceId: offer.marketplace.id,
@@ -984,7 +1059,7 @@ export async function getDiscoveryItemsByIdentifiersDb(
             offer.discount_percent,
           ),
           currency: normalizeCurrency(offer.currency),
-          stockStatus: normalizeStockStatus(offer.stock_status),
+          stockStatus: lifecycle.effectiveStockStatus,
           sellerName: offer.seller_name,
           sellerRating: offer.seller_rating,
           sellerRatingCount: offer.seller_rating_count,
@@ -993,6 +1068,11 @@ export async function getDiscoveryItemsByIdentifiersDb(
           offerExpiry: offer.offer_expiry,
           dataSource: offer.data_source,
           isDemo: offer.is_demo,
+          dealStatus: lifecycle.effectiveLifecycle,
+          isVerifiedFresh: lifecycle.isVerifiedFresh,
+          isStale: lifecycle.isStale,
+          verifiedUntil: offer.verified_until,
+          staleAfterHours: offer.stale_after_hours,
         };
       })
       .sort((a, b) => a.sellingPriceMinor - b.sellingPriceMinor);
@@ -1062,6 +1142,15 @@ export async function getDiscoveryItemsByIdentifiersDb(
       availableColors,
       isFixture: false,
       externalFallbackUrl: resolveExternalFallbackUrl(product.slug),
+      dealStatus: primaryOffer?.dealStatus,
+      isVerifiedFresh: primaryOffer?.isVerifiedFresh,
+      isStale: primaryOffer?.isStale,
+      lastCheckedAt: primaryOffer?.lastCheckedAt ?? null,
+      offerExpiry: primaryOffer?.offerExpiry ?? null,
+      featuredStatus: product.featured_status,
+      editorialLabels: product.editorial_labels,
+      publishedAt: product.published_at,
+      evaluatedAtMs: Date.now(),
       specifications: parseSpecificationsJson(product.specifications),
       offers: productOffers,
       latestPriceChange: latestHistory

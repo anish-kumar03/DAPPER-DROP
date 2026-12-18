@@ -5,6 +5,7 @@ import { Breadcrumb } from "@/components/common/breadcrumb";
 import { ProductGridSkeleton } from "@/components/common/skeletons";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
 import { RecentlyViewedStrip } from "@/features/catalog/components/recently-viewed-strip";
+import { summarizePriceHistory } from "@/features/deals/utils/price-history-analysis";
 import { getPriceHistoryFeed } from "@/services/discovery.service";
 import { formatMinorUnits } from "@/utils/format";
 
@@ -16,6 +17,14 @@ export const metadata: Metadata = {
 
 async function PriceHistoryContent() {
   const { dataMode, entries } = await getPriceHistoryFeed(25);
+  const feedSummary = summarizePriceHistory(
+    entries.map((entry) => ({
+      previousPriceMinor: entry.previousPriceMinor,
+      newPriceMinor: entry.newPriceMinor,
+      observedAt: entry.observedAt,
+    })),
+    null,
+  );
 
   return (
     <div className="dd-container space-y-8 py-8">
@@ -55,9 +64,18 @@ async function PriceHistoryContent() {
       </header>
 
       <section aria-labelledby="ledger-heading" className="space-y-4">
-        <h2 id="ledger-heading" className="dd-text-section-heading text-foreground">
-          Recent Marketplace Price Changes
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="ledger-heading" className="dd-text-section-heading text-foreground">
+            Recent Marketplace Price Changes
+          </h2>
+          <p className="text-xs text-muted-foreground">{feedSummary.coverageSummary}</p>
+        </div>
+
+        <p className="rounded-xl border border-[#8FC9F4]/50 bg-[#EAF5FF]/60 px-4 py-2.5 text-xs text-[#172B40]">
+          Historical figures reflect append-only verified price transitions within the
+          tracked observation period. Dapper Drop never fabricates missing points or
+          unverified &ldquo;all-time lowest price&rdquo; claims.
+        </p>
 
         {entries.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-sm text-muted-foreground">

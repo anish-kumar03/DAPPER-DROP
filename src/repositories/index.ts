@@ -1,6 +1,7 @@
 import "server-only";
 
 export * as adminRepository from "@/repositories/admin.repository";
+export * as automationRepository from "@/repositories/automation.repository";
 export * as brandRepository from "@/repositories/brand.repository";
 export * as categoryRepository from "@/repositories/category.repository";
 export * as discoveryRepository from "@/repositories/discovery.repository";

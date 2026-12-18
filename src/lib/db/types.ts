@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -187,6 +187,61 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      automation_job_runs: {
+        Row: {
+          actor_user_id: string | null;
+          attempt_count: number;
+          created_at: string;
+          duration_ms: number | null;
+          error_message: string | null;
+          finished_at: string | null;
+          id: string;
+          idempotency_key: string | null;
+          job_name: string;
+          max_attempts: number;
+          next_retry_at: string | null;
+          started_at: string;
+          status: string;
+          summary: NonNullable<Json>;
+          trigger_source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_user_id?: string | null;
+          attempt_count?: number;
+          created_at?: string;
+          duration_ms?: number | null;
+          error_message?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          idempotency_key?: string | null;
+          job_name: string;
+          max_attempts?: number;
+          next_retry_at?: string | null;
+          started_at?: string;
+          status?: string;
+          summary?: NonNullable<Json>;
+          trigger_source?: string;
+        };
+        Update: {
+          actor_user_id?: string | null;
+          attempt_count?: number;
+          created_at?: string;
+          duration_ms?: number | null;
+          error_message?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          idempotency_key?: string | null;
+          job_name?: string;
+          max_attempts?: number;
+          next_retry_at?: string | null;
+          started_at?: string;
+          status?: string;
+          summary?: NonNullable<Json>;
+          trigger_source?: string;
+        };
+        Relationships: [];
       };
       banners: {
         Row: {
@@ -603,6 +658,67 @@ export type Database = {
           },
         ];
       };
+      failed_sync_jobs: {
+        Row: {
+          attempt_count: number;
+          created_at: string;
+          id: string;
+          idempotency_key: string | null;
+          job_run_id: string | null;
+          job_type: string;
+          last_error: string;
+          marketplace_id: string | null;
+          max_attempts: number;
+          next_retry_at: string | null;
+          payload: NonNullable<Json>;
+          resolution_notes: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: string;
+          sync_log_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_count?: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string | null;
+          job_run_id?: string | null;
+          job_type: string;
+          last_error: string;
+          marketplace_id?: string | null;
+          max_attempts?: number;
+          next_retry_at?: string | null;
+          payload?: NonNullable<Json>;
+          resolution_notes?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+          sync_log_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          attempt_count?: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string | null;
+          job_run_id?: string | null;
+          job_type?: string;
+          last_error?: string;
+          marketplace_id?: string | null;
+          max_attempts?: number;
+          next_retry_at?: string | null;
+          payload?: NonNullable<Json>;
+          resolution_notes?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+          sync_log_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       homepage_sections: {
         Row: {
           config: NonNullable<Json>;
@@ -755,12 +871,21 @@ export type Database = {
       };
       notifications: {
         Row: {
+          attempt_count: number;
           body: string;
           channel: string;
           created_at: string;
+          failure_reason: string | null;
           id: string;
+          idempotency_key: string | null;
+          max_attempts: number;
           metadata: NonNullable<Json>;
+          next_retry_at: string | null;
+          notification_type: string;
+          offer_id: string | null;
+          product_id: string | null;
           read_at: string | null;
+          recipient_address: string | null;
           sent_at: string | null;
           status: string;
           title: string;
@@ -768,28 +893,89 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempt_count?: number;
           body: string;
           channel: string;
           created_at?: string;
+          failure_reason?: string | null;
           id?: string;
+          idempotency_key?: string | null;
+          max_attempts?: number;
           metadata?: NonNullable<Json>;
+          next_retry_at?: string | null;
+          notification_type?: string;
+          offer_id?: string | null;
+          product_id?: string | null;
           read_at?: string | null;
+          recipient_address?: string | null;
           sent_at?: string | null;
           status?: string;
           title: string;
           user_id: string;
         };
         Update: {
+          attempt_count?: number;
           body?: string;
           channel?: string;
           created_at?: string;
+          failure_reason?: string | null;
           id?: string;
+          idempotency_key?: string | null;
+          max_attempts?: number;
           metadata?: NonNullable<Json>;
+          next_retry_at?: string | null;
+          notification_type?: string;
+          offer_id?: string | null;
+          product_id?: string | null;
           read_at?: string | null;
+          recipient_address?: string | null;
           sent_at?: string | null;
           status?: string;
           title?: string;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      operational_alerts: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_by: string | null;
+          alert_key: string;
+          created_at: string;
+          failure_count: number;
+          id: string;
+          message: string;
+          metadata: NonNullable<Json>;
+          severity: string;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          alert_key: string;
+          created_at?: string;
+          failure_count?: number;
+          id?: string;
+          message: string;
+          metadata?: NonNullable<Json>;
+          severity?: string;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          alert_key?: string;
+          created_at?: string;
+          failure_count?: number;
+          id?: string;
+          message?: string;
+          metadata?: NonNullable<Json>;
+          severity?: string;
+          status?: string;
+          title?: string;
         };
         Relationships: [];
       };
@@ -885,38 +1071,47 @@ export type Database = {
       };
       price_history: {
         Row: {
+          change_type: string;
           created_at: string;
           currency: string;
           id: string;
           marketplace_id: string;
+          new_mrp: number | null;
           new_price: number;
           observed_at: string;
           offer_id: string;
+          previous_mrp: number | null;
           previous_price: number | null;
           product_id: string;
           source_reference: string;
         };
         ComputedFields: never;
         Insert: {
+          change_type?: string;
           created_at?: string;
           currency?: string;
           id?: string;
           marketplace_id: string;
+          new_mrp?: number | null;
           new_price: number;
           observed_at?: string;
           offer_id: string;
+          previous_mrp?: number | null;
           previous_price?: number | null;
           product_id: string;
           source_reference: string;
         };
         Update: {
+          change_type?: string;
           created_at?: string;
           currency?: string;
           id?: string;
           marketplace_id?: string;
+          new_mrp?: number | null;
           new_price?: number;
           observed_at?: string;
           offer_id?: string;
+          previous_mrp?: number | null;
           previous_price?: number | null;
           product_id?: string;
           source_reference?: string;
@@ -1052,8 +1247,10 @@ export type Database = {
           created_at: string;
           currency: string;
           data_source: Database["public"]["Enums"]["offer_data_source"];
+          deal_status: Database["public"]["Enums"]["deal_lifecycle_status"];
           discount_percent: number | null;
           external_product_id: string;
+          failure_streak: number;
           id: string;
           is_active: boolean;
           is_demo: boolean;
@@ -1068,9 +1265,11 @@ export type Database = {
           selling_price: number;
           source_last_updated_at: string | null;
           source_product_url: string;
+          stale_after_hours: number;
           stock_status: Database["public"]["Enums"]["stock_status"];
           sync_status: Database["public"]["Enums"]["offer_sync_status"];
           updated_at: string;
+          verified_until: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1078,8 +1277,10 @@ export type Database = {
           created_at?: string;
           currency?: string;
           data_source?: Database["public"]["Enums"]["offer_data_source"];
+          deal_status?: Database["public"]["Enums"]["deal_lifecycle_status"];
           discount_percent?: never;
           external_product_id: string;
+          failure_streak?: number;
           id?: string;
           is_active?: boolean;
           is_demo?: boolean;
@@ -1094,17 +1295,21 @@ export type Database = {
           selling_price: number;
           source_last_updated_at?: string | null;
           source_product_url: string;
+          stale_after_hours?: number;
           stock_status?: Database["public"]["Enums"]["stock_status"];
           sync_status?: Database["public"]["Enums"]["offer_sync_status"];
           updated_at?: string;
+          verified_until?: string | null;
         };
         Update: {
           affiliate_url?: string;
           created_at?: string;
           currency?: string;
           data_source?: Database["public"]["Enums"]["offer_data_source"];
+          deal_status?: Database["public"]["Enums"]["deal_lifecycle_status"];
           discount_percent?: never;
           external_product_id?: string;
+          failure_streak?: number;
           id?: string;
           is_active?: boolean;
           is_demo?: boolean;
@@ -1119,9 +1324,11 @@ export type Database = {
           selling_price?: number;
           source_last_updated_at?: string | null;
           source_product_url?: string;
+          stale_after_hours?: number;
           stock_status?: Database["public"]["Enums"]["stock_status"];
           sync_status?: Database["public"]["Enums"]["offer_sync_status"];
           updated_at?: string;
+          verified_until?: string | null;
         };
         Relationships: [
           {
@@ -1264,6 +1471,7 @@ export type Database = {
           category_id: string;
           created_at: string;
           description: string | null;
+          editorial_labels: string[];
           featured_status: Database["public"]["Enums"]["featured_status"];
           id: string;
           internal_sku: string | null;
@@ -1291,6 +1499,7 @@ export type Database = {
           category_id: string;
           created_at?: string;
           description?: string | null;
+          editorial_labels?: string[];
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
           internal_sku?: string | null;
@@ -1317,6 +1526,7 @@ export type Database = {
           category_id?: string;
           created_at?: string;
           description?: string | null;
+          editorial_labels?: string[];
           featured_status?: Database["public"]["Enums"]["featured_status"];
           id?: string;
           internal_sku?: string | null;
@@ -1628,35 +1838,56 @@ export type Database = {
       };
       user_notification_preferences: {
         Row: {
+          back_in_stock_alerts: boolean;
           created_at: string;
+          deal_expiry_reminders: boolean;
           email_alerts_enabled: boolean;
           min_discount_percent: number;
+          new_deal_alerts: boolean;
+          price_drop_alerts: boolean;
+          push_alerts_enabled: boolean;
           quiet_hours_end: number | null;
           quiet_hours_start: number | null;
+          saved_product_updates: boolean;
           sms_alerts_enabled: boolean;
+          unsubscribed_all: boolean;
           updated_at: string;
           user_id: string;
           weekly_digest_enabled: boolean;
         };
         ComputedFields: never;
         Insert: {
+          back_in_stock_alerts?: boolean;
           created_at?: string;
+          deal_expiry_reminders?: boolean;
           email_alerts_enabled?: boolean;
           min_discount_percent?: number;
+          new_deal_alerts?: boolean;
+          price_drop_alerts?: boolean;
+          push_alerts_enabled?: boolean;
           quiet_hours_end?: number | null;
           quiet_hours_start?: number | null;
+          saved_product_updates?: boolean;
           sms_alerts_enabled?: boolean;
+          unsubscribed_all?: boolean;
           updated_at?: string;
           user_id: string;
           weekly_digest_enabled?: boolean;
         };
         Update: {
+          back_in_stock_alerts?: boolean;
           created_at?: string;
+          deal_expiry_reminders?: boolean;
           email_alerts_enabled?: boolean;
           min_discount_percent?: number;
+          new_deal_alerts?: boolean;
+          price_drop_alerts?: boolean;
+          push_alerts_enabled?: boolean;
           quiet_hours_end?: number | null;
           quiet_hours_start?: number | null;
+          saved_product_updates?: boolean;
           sms_alerts_enabled?: boolean;
+          unsubscribed_all?: boolean;
           updated_at?: string;
           user_id?: string;
           weekly_digest_enabled?: boolean;
@@ -1694,6 +1925,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_push_subscriptions: {
+        Row: {
+          auth_key: string;
+          created_at: string;
+          device_label: string | null;
+          endpoint: string;
+          id: string;
+          is_active: boolean;
+          p256dh_key: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth_key: string;
+          created_at?: string;
+          device_label?: string | null;
+          endpoint: string;
+          id?: string;
+          is_active?: boolean;
+          p256dh_key: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          auth_key?: string;
+          created_at?: string;
+          device_label?: string | null;
+          endpoint?: string;
+          id?: string;
+          is_active?: boolean;
+          p256dh_key?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       user_roles: {
         Row: {
           created_at: string;
@@ -1724,6 +1992,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_admin_automation_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       get_admin_dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
       get_popular_search_terms: {
         Args: { max_count?: number };
@@ -1773,20 +2042,27 @@ export type Database = {
           created_at: string;
           department: string;
           description: string | null;
+          editorial_labels: string[];
           featured_status: Database["public"]["Enums"]["featured_status"];
+          has_recent_price_drop: boolean;
           highest_discount_percent: number | null;
           lowest_selling_price: number | null;
           popularity_score: number;
+          primary_deal_status:
+            Database["public"]["Enums"]["deal_lifecycle_status"] | null;
           primary_image_alt: string | null;
           primary_image_bucket: string | null;
           primary_image_path: string | null;
           primary_image_url: string | null;
+          primary_last_checked_at: string | null;
           primary_marketplace_code: string | null;
           primary_marketplace_name: string | null;
+          primary_offer_expiry: string | null;
           primary_offer_id: string | null;
           primary_seller_name: string | null;
           primary_seller_rating: number | null;
           primary_stock_status: Database["public"]["Enums"]["stock_status"] | null;
+          primary_verified_until: string | null;
           product_id: string;
           product_rating: number | null;
           product_rating_count: number | null;
@@ -1824,6 +2100,8 @@ export type Database = {
     };
     Enums: {
       app_role: "USER" | "EDITOR" | "ADMIN" | "SUPER_ADMIN";
+      deal_lifecycle_status:
+        "ACTIVE" | "EXPIRED" | "PAUSED" | "UNAVAILABLE" | "NEEDS_VERIFICATION";
       featured_status: "NONE" | "FEATURED" | "TRENDING" | "HERO";
       offer_data_source: "API_FEED" | "ADMIN_MANUAL" | "PARTNER_EXPORT";
       offer_sync_status: "ACTIVE" | "STALE" | "PAUSED" | "ERROR";
@@ -1947,6 +2225,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["USER", "EDITOR", "ADMIN", "SUPER_ADMIN"],
+      deal_lifecycle_status: [
+        "ACTIVE",
+        "EXPIRED",
+        "PAUSED",
+        "UNAVAILABLE",
+        "NEEDS_VERIFICATION",
+      ],
       featured_status: ["NONE", "FEATURED", "TRENDING", "HERO"],
       offer_data_source: ["API_FEED", "ADMIN_MANUAL", "PARTNER_EXPORT"],
       offer_sync_status: ["ACTIVE", "STALE", "PAUSED", "ERROR"],

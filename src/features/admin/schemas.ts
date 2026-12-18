@@ -5,6 +5,7 @@ import {
   slugSchema,
 } from "@/lib/validation/common.schema";
 import {
+  editorialLabelSchema,
   featuredStatusSchema,
   numericPriceSchema,
   productTypeSchema,
@@ -121,6 +122,7 @@ export const adminProductCmsSchema = z
     productType: productTypeSchema,
     publishingStatus: publishingStatusSchema.default("DRAFT"),
     featuredStatus: featuredStatusSchema.default("NONE"),
+    editorialLabels: z.array(editorialLabelSchema).max(3).default([]),
     ownershipOwner: z.string().trim().max(160).nullable().optional(),
     internalSku: z
       .string()

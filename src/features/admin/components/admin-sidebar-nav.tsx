@@ -12,6 +12,7 @@ import {
   Package,
   Plug,
   PlusSquare,
+  RefreshCw,
   Tag,
   Users,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const ADMIN_NAV_LINKS = [
   { label: "Brands", href: "/admin/brands", icon: Tag, exact: true },
   { label: "Homepage CMS", href: "/admin/homepage", icon: LayoutTemplate, exact: true },
   { label: "Integrations", href: "/admin/integrations", icon: Plug, exact: true },
+  { label: "Automation", href: "/admin/automation", icon: RefreshCw, exact: true },
   { label: "Analytics", href: "/admin/analytics", icon: BarChart3, exact: true },
   { label: "Audit Logs", href: "/admin/audit-logs", icon: ClipboardList, exact: true },
   { label: "Users & Roles", href: "/admin/users", icon: Users, exact: true },

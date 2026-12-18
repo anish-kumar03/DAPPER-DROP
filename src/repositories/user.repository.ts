@@ -193,6 +193,27 @@ export async function upsertOwnNotificationPreferences(
         min_discount_percent: input.minDiscountPercent,
         quiet_hours_start: input.quietHoursStart ?? null,
         quiet_hours_end: input.quietHoursEnd ?? null,
+        ...(input.priceDropAlerts !== undefined
+          ? { price_drop_alerts: input.priceDropAlerts }
+          : {}),
+        ...(input.backInStockAlerts !== undefined
+          ? { back_in_stock_alerts: input.backInStockAlerts }
+          : {}),
+        ...(input.newDealAlerts !== undefined
+          ? { new_deal_alerts: input.newDealAlerts }
+          : {}),
+        ...(input.savedProductUpdates !== undefined
+          ? { saved_product_updates: input.savedProductUpdates }
+          : {}),
+        ...(input.dealExpiryReminders !== undefined
+          ? { deal_expiry_reminders: input.dealExpiryReminders }
+          : {}),
+        ...(input.pushAlertsEnabled !== undefined
+          ? { push_alerts_enabled: input.pushAlertsEnabled }
+          : {}),
+        ...(input.unsubscribedAll !== undefined
+          ? { unsubscribed_all: input.unsubscribedAll }
+          : {}),
       },
       { onConflict: "user_id" },
     )

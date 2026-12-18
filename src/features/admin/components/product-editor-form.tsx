@@ -38,6 +38,34 @@ import type { CategoryRow } from "@/repositories/category.repository";
 import type { MarketplaceRow } from "@/repositories/marketplace.repository";
 import type { AdminProductDetailed } from "@/repositories/product.repository";
 
+type EditorialLabelOption = "BEST_DEAL" | "EDITORS_PICK" | "LIMITED_OFFER";
+
+const ADMIN_EDITORIAL_LABEL_OPTIONS: ReadonlyArray<{
+  value: EditorialLabelOption;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: "BEST_DEAL",
+    label: "Best Deal",
+    hint: "Highlight as a verified standout markdown",
+  },
+  {
+    value: "EDITORS_PICK",
+    label: "Editor's Pick",
+    hint: "Curated merchandising recommendation",
+  },
+  {
+    value: "LIMITED_OFFER",
+    label: "Limited Offer",
+    hint: "Verified short-window campaign offer",
+  },
+];
+
+function isEditorialLabelOption(value: string): value is EditorialLabelOption {
+  return value === "BEST_DEAL" || value === "EDITORS_PICK" || value === "LIMITED_OFFER";
+}
+
 interface ProductEditorFormProps {
   mode: "create" | "edit";
   initialProduct?: AdminProductDetailed | null;
@@ -133,6 +161,9 @@ export function ProductEditorForm({
   const [featuredStatus, setFeaturedStatus] = useState<
     "NONE" | "FEATURED" | "TRENDING" | "HERO"
   >(initialProduct?.featured_status ?? "NONE");
+  const [editorialLabels, setEditorialLabels] = useState<EditorialLabelOption[]>(() =>
+    (initialProduct?.editorial_labels ?? []).filter(isEditorialLabelOption),
+  );
 
   const [ownershipOwner, setOwnershipOwner] = useState(
     initialProduct?.ownership_owner ?? "Dapper Drop Studio",
@@ -292,6 +323,7 @@ export function ProductEditorForm({
       productType,
       publishingStatus,
       featuredStatus,
+      editorialLabels,
       ownershipOwner: productType === "OWNED" ? ownershipOwner.trim() || null : null,
       internalSku: productType === "OWNED" ? internalSku.trim() || null : null,
       ownedInventoryQuantity:
@@ -598,6 +630,47 @@ export function ProductEditorForm({
             placeholder="Describe fabric, fit, construction details, or sizing guidance."
             className="w-full rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-foreground">
+            Editorial Deal Labels (only apply verified merchandising classifications)
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {ADMIN_EDITORIAL_LABEL_OPTIONS.map((option) => {
+              const checked = editorialLabels.includes(option.value);
+              return (
+                <label
+                  key={option.value}
+                  className="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-[#F7FAFD] px-3 py-2 text-xs hover:border-[#66B3ED]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      const nextChecked = event.target.checked;
+                      setEditorialLabels((prev) =>
+                        nextChecked
+                          ? prev.includes(option.value)
+                            ? prev
+                            : [...prev, option.value]
+                          : prev.filter((item) => item !== option.value),
+                      );
+                    }}
+                    className="mt-0.5 size-4 rounded border-input accent-[#172B40]"
+                  />
+                  <span>
+                    <span className="block font-semibold text-foreground">
+                      {option.label}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {option.hint}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </div>
 
         <div className="space-y-1">

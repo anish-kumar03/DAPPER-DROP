@@ -135,7 +135,9 @@ export async function resolveAndTrackOutboundOffer(params: {
     offer.is_demo ||
     product.is_demo ||
     product.publishing_status !== "PUBLISHED" ||
-    offer.sync_status === "PAUSED"
+    offer.sync_status === "PAUSED" ||
+    offer.deal_status === "PAUSED" ||
+    offer.deal_status === "UNAVAILABLE"
   ) {
     return {
       status: "UNAVAILABLE",
@@ -145,15 +147,16 @@ export async function resolveAndTrackOutboundOffer(params: {
   }
 
   const nowMs = params.nowMs ?? Date.now();
-  if (offer.offer_expiry) {
-    const expiryMs = new Date(offer.offer_expiry).getTime();
-    if (Number.isFinite(expiryMs) && expiryMs <= nowMs) {
-      return {
-        status: "EXPIRED",
-        reason: "This deal offer has expired on Dapper Drop.",
-        productSlug: product.slug,
-      };
-    }
+  const expiryMs = offer.offer_expiry ? new Date(offer.offer_expiry).getTime() : null;
+  if (
+    offer.deal_status === "EXPIRED" ||
+    (expiryMs !== null && Number.isFinite(expiryMs) && expiryMs <= nowMs)
+  ) {
+    return {
+      status: "EXPIRED",
+      reason: "This deal offer has expired on Dapper Drop.",
+      productSlug: product.slug,
+    };
   }
 
   if (

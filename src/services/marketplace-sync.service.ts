@@ -30,7 +30,9 @@ import type {
   SyncLogRow,
 } from "@/repositories/marketplace.repository";
 import type { AppSupabaseClient } from "@/repositories/repository-utils";
+import { evaluateDealPriceTransition } from "@/features/deals/utils/deal-lifecycle";
 import { logger } from "@/services/logger.service";
+import { queueVerifiedDealNotifications } from "@/services/notification-dispatch.service";
 import { resolveNextStockTransition } from "@/services/offer-pricing.service";
 import { ConfigurationError, NotFoundError, ValidationError } from "@/utils/errors";
 
@@ -261,6 +263,7 @@ async function resolveCategoryIdForProduct(params: {
 async function persistNormalizedProduct(params: {
   client: AppSupabaseClient;
   marketplaceId: string;
+  marketplaceName: string;
   item: NormalizedMarketplaceProduct;
   categoryId: string;
   sourceReference: string;
@@ -279,6 +282,11 @@ async function persistNormalizedProduct(params: {
   const brandId = await resolveOrCreateBrandId(params.client, params.item.brand);
 
   let productId = existingExt?.product_id ?? existingOffer?.product_id ?? null;
+  let productSlug = "";
+  let productTitle = params.item.title.slice(0, 240);
+  let publishingStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED" = params.item.isDemo
+    ? "DRAFT"
+    : "PUBLISHED";
   let outcome: "created" | "updated" = productId ? "updated" : "created";
 
   if (!productId) {
@@ -308,6 +316,9 @@ async function persistNormalizedProduct(params: {
       isDemo: params.item.isDemo,
     });
     productId = savedProduct.id;
+    productSlug = savedProduct.slug;
+    productTitle = savedProduct.title;
+    publishingStatus = savedProduct.publishing_status;
     outcome = "created";
 
     await productRepository.replaceProductChildRecords(params.client, productId, {
@@ -327,6 +338,16 @@ async function persistNormalizedProduct(params: {
         imageSource: "PARTNER_FEED" as const,
       })),
     });
+  } else {
+    const existingProduct = await productRepository.getAdminProductById(
+      params.client,
+      productId,
+    );
+    if (existingProduct) {
+      productSlug = existingProduct.slug;
+      productTitle = existingProduct.title;
+      publishingStatus = existingProduct.publishing_status;
+    }
   }
 
   await marketplaceRepository.upsertExternalIdentifier(params.client, {
@@ -335,6 +356,20 @@ async function persistNormalizedProduct(params: {
     externalProductId: params.item.externalProductId,
     canonicalUrl: params.item.sourceProductUrl,
   });
+
+  const priceTransition = evaluateDealPriceTransition({
+    previousSellingDecimal: existingOffer ? existingOffer.selling_price : null,
+    previousMrpDecimal: existingOffer ? existingOffer.mrp : null,
+    nextSellingDecimal: params.item.sellingPriceDecimal,
+    nextMrpDecimal: params.item.mrpDecimal,
+  });
+
+  const fetchedAtMs = Date.parse(params.item.fetchedAt);
+  const safeFetchedMs = Number.isFinite(fetchedAtMs) ? fetchedAtMs : Date.now();
+  const staleAfterHours = existingOffer?.stale_after_hours ?? 24;
+  const verifiedUntilIso = new Date(
+    safeFetchedMs + staleAfterHours * 3600 * 1000,
+  ).toISOString();
 
   const savedOffer = await offerRepository.upsertOffer(params.client, {
     productId,
@@ -348,33 +383,52 @@ async function persistNormalizedProduct(params: {
     stockStatus: params.item.stockStatus,
     sourceLastUpdatedAt: params.item.sourceLastUpdatedAt,
     lastCheckedAt: params.item.fetchedAt,
+    verifiedUntil: verifiedUntilIso,
+    staleAfterHours,
+    failureStreak: 0,
     dataSource: params.item.isDemo ? "PARTNER_EXPORT" : "API_FEED",
     syncStatus: "ACTIVE",
+    dealStatus: "ACTIVE",
     isActive: true,
     sellerName: params.item.sellerName,
     isDemo: params.item.isDemo,
   });
 
-  const previousPrice = existingOffer ? existingOffer.selling_price : null;
-  if (previousPrice === null || previousPrice !== savedOffer.selling_price) {
+  if (
+    priceTransition.shouldRecordHistory &&
+    priceTransition.changeType !== "NO_CHANGE"
+  ) {
     await offerRepository.recordPriceObservation(params.client, {
       offerId: savedOffer.id,
       productId,
       marketplaceId: params.marketplaceId,
-      previousPrice,
+      previousPrice: existingOffer ? existingOffer.selling_price : null,
       newPrice: savedOffer.selling_price,
+      previousMrp: existingOffer ? existingOffer.mrp : null,
+      newMrp: savedOffer.mrp,
+      changeType: priceTransition.changeType,
       currency: savedOffer.currency === "USD" ? "USD" : "INR",
       observedAt: params.item.fetchedAt,
       sourceReference: params.sourceReference,
     });
 
-    if (previousPrice !== null && savedOffer.selling_price < previousPrice) {
+    if (priceTransition.dealEventType === "PRICE_DROP") {
       await offerRepository.recordDealEvent(params.client, {
         offerId: savedOffer.id,
         productId,
         marketplaceId: params.marketplaceId,
         eventType: "PRICE_DROP",
-        previousPrice,
+        previousPrice: existingOffer ? existingOffer.selling_price : null,
+        newPrice: savedOffer.selling_price,
+        discountPercent: savedOffer.discount_percent ?? params.item.discountPercent,
+      });
+    } else if (priceTransition.dealEventType === "PRICE_INCREASE") {
+      await offerRepository.recordDealEvent(params.client, {
+        offerId: savedOffer.id,
+        productId,
+        marketplaceId: params.marketplaceId,
+        eventType: "PRICE_INCREASE",
+        previousPrice: existingOffer ? existingOffer.selling_price : null,
         newPrice: savedOffer.selling_price,
         discountPercent: savedOffer.discount_percent ?? params.item.discountPercent,
       });
@@ -387,7 +441,10 @@ async function persistNormalizedProduct(params: {
     reportedStatus: params.item.stockStatus,
   });
 
-  if (!existingOffer || existingOffer.stock_status !== stockTransition.newStatus) {
+  const stockChanged =
+    !existingOffer || existingOffer.stock_status !== stockTransition.newStatus;
+
+  if (stockChanged) {
     await offerRepository.recordStockObservation(params.client, {
       offerId: savedOffer.id,
       productId,
@@ -408,14 +465,138 @@ async function persistNormalizedProduct(params: {
         productId,
         marketplaceId: params.marketplaceId,
         eventType: "BACK_IN_STOCK",
-        previousPrice,
+        previousPrice: existingOffer ? existingOffer.selling_price : null,
+        newPrice: savedOffer.selling_price,
+        discountPercent: savedOffer.discount_percent ?? params.item.discountPercent,
+      });
+    } else if (
+      existingOffer?.stock_status === "IN_STOCK" &&
+      stockTransition.newStatus === "OUT_OF_STOCK"
+    ) {
+      await offerRepository.recordDealEvent(params.client, {
+        offerId: savedOffer.id,
+        productId,
+        marketplaceId: params.marketplaceId,
+        eventType: "OUT_OF_STOCK",
+        previousPrice: existingOffer ? existingOffer.selling_price : null,
         newPrice: savedOffer.selling_price,
         discountPercent: savedOffer.discount_percent ?? params.item.discountPercent,
       });
     }
   }
 
+  // Queue verified opt-in notifications safely (skip DEMO, DRAFT, or unverified items)
+  if (!params.item.isDemo && publishingStatus === "PUBLISHED" && productSlug) {
+    const sharedAlertPayload = {
+      productId,
+      productSlug,
+      productTitle,
+      brandName: params.item.brand,
+      publishingStatus,
+      isDemo: false,
+      offerId: savedOffer.id,
+      marketplaceName: params.marketplaceName,
+      dealStatus: "ACTIVE" as const,
+      isActiveOffer: true,
+      stockStatus:
+        savedOffer.stock_status === "IN_STOCK"
+          ? ("in_stock" as const)
+          : savedOffer.stock_status === "OUT_OF_STOCK"
+            ? ("out_of_stock" as const)
+            : ("unknown" as const),
+      lastCheckedAt: savedOffer.last_checked_at,
+      verifiedUntil: savedOffer.verified_until,
+      offerExpiry: savedOffer.offer_expiry,
+      staleAfterHours: savedOffer.stale_after_hours,
+      previousPriceMinor: priceTransition.previousSellingMinor,
+      currentPriceMinor: priceTransition.newSellingMinor,
+      mrpMinor: priceTransition.newMrpMinor,
+      discountPercent: savedOffer.discount_percent ?? params.item.discountPercent,
+      currency: (savedOffer.currency === "USD" ? "USD" : "INR") as "USD" | "INR",
+    };
+
+    try {
+      if (priceTransition.dealEventType === "PRICE_DROP") {
+        await queueVerifiedDealNotifications(params.client, {
+          ...sharedAlertPayload,
+          type: "PRICE_DROP_ALERT",
+        });
+      } else if (
+        existingOffer?.stock_status === "OUT_OF_STOCK" &&
+        stockTransition.newStatus === "IN_STOCK"
+      ) {
+        await queueVerifiedDealNotifications(params.client, {
+          ...sharedAlertPayload,
+          type: "BACK_IN_STOCK",
+        });
+      } else if (outcome === "created") {
+        await queueVerifiedDealNotifications(params.client, {
+          ...sharedAlertPayload,
+          type: "NEW_DEAL_ALERT",
+        });
+      } else if (priceTransition.shouldRecordHistory || stockChanged) {
+        await queueVerifiedDealNotifications(params.client, {
+          ...sharedAlertPayload,
+          type: "SAVED_PRODUCT_UPDATE",
+        });
+      }
+    } catch (alertErr) {
+      logger.warn("Notification queueing skipped due to non-fatal error", {
+        offerId: savedOffer.id,
+        reason: alertErr instanceof Error ? alertErr.message : "unknown",
+      });
+    }
+  }
+
   return { outcome };
+}
+
+/**
+ * Records a safe UNKNOWN transition when a partner product lookup times out or fails,
+ * enforcing the policy that API errors MUST NEVER mark inventory OUT_OF_STOCK.
+ */
+export async function recordFailedOfferVerification(params: {
+  client: AppSupabaseClient;
+  marketplaceId: string;
+  externalProductId: string;
+  sourceReference: string;
+}): Promise<boolean> {
+  const existing = await offerRepository.getOfferByMarketplaceExternalId(
+    params.client,
+    params.marketplaceId,
+    params.externalProductId,
+  );
+  if (!existing) {
+    return false;
+  }
+
+  const transition = resolveNextStockTransition({
+    previousStatus: existing.stock_status,
+    apiCheckSucceeded: false,
+    reportedStatus: "UNKNOWN",
+  });
+  const nextStreak = existing.failure_streak + 1;
+
+  await params.client
+    .from("product_offers")
+    .update({
+      stock_status: transition.newStatus,
+      failure_streak: nextStreak,
+      deal_status: nextStreak >= 2 ? "NEEDS_VERIFICATION" : existing.deal_status,
+    })
+    .eq("id", existing.id);
+
+  await offerRepository.recordStockObservation(params.client, {
+    offerId: existing.id,
+    productId: existing.product_id,
+    marketplaceId: existing.marketplace_id,
+    previousStatus: transition.previousStatus,
+    newStatus: transition.newStatus,
+    sourceReference: params.sourceReference,
+    apiCheckSucceeded: false,
+  });
+
+  return true;
 }
 
 function selectTargetCategoryFeed(
@@ -687,6 +868,7 @@ export async function runMarketplaceSync(params: {
           const saved = await persistNormalizedProduct({
             client: dbClient,
             marketplaceId: marketplace.id,
+            marketplaceName: marketplace.name,
             item,
             categoryId,
             sourceReference: `${provider.providerId}:${input.mode}`,

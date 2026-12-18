@@ -259,6 +259,18 @@ ON CONFLICT (marketplace_id, external_product_id) DO UPDATE SET
   mrp = EXCLUDED.mrp,
   stock_status = EXCLUDED.stock_status;
 
+UPDATE public.product_offers
+SET
+  deal_status = 'ACTIVE',
+  last_checked_at = now(),
+  verified_until = now() + interval '24 hours'
+WHERE id IN (
+  '50000000-0000-4000-8000-000000000001',
+  '50000000-0000-4000-8000-000000000002',
+  '50000000-0000-4000-8000-000000000003',
+  '50000000-0000-4000-8000-000000000004'
+);
+
 INSERT INTO public.price_history (id, offer_id, product_id, marketplace_id, previous_price, new_price, currency, source_reference)
 VALUES
   (

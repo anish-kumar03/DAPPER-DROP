@@ -15,6 +15,13 @@ interface PrivacySettingsPanelProps {
   initialMinDiscountPercent: number;
   initialQuietStart: number | null;
   initialQuietEnd: number | null;
+  initialPriceDropAlerts?: boolean;
+  initialBackInStockAlerts?: boolean;
+  initialNewDealAlerts?: boolean;
+  initialSavedProductUpdates?: boolean;
+  initialDealExpiryReminders?: boolean;
+  initialPushAlerts?: boolean;
+  initialUnsubscribedAll?: boolean;
   activeDeletionRequest: {
     id: string;
     requestedAt: string;
@@ -29,6 +36,13 @@ export function PrivacySettingsPanel({
   initialMinDiscountPercent,
   initialQuietStart,
   initialQuietEnd,
+  initialPriceDropAlerts = true,
+  initialBackInStockAlerts = true,
+  initialNewDealAlerts = true,
+  initialSavedProductUpdates = true,
+  initialDealExpiryReminders = true,
+  initialPushAlerts = false,
+  initialUnsubscribedAll = false,
   activeDeletionRequest,
 }: PrivacySettingsPanelProps) {
   const router = useRouter();
@@ -46,6 +60,17 @@ export function PrivacySettingsPanel({
   const [quietEnd, setQuietEnd] = useState(
     initialQuietEnd !== null ? String(initialQuietEnd) : "",
   );
+  const [priceDropAlerts, setPriceDropAlerts] = useState(initialPriceDropAlerts);
+  const [backInStockAlerts, setBackInStockAlerts] = useState(initialBackInStockAlerts);
+  const [newDealAlerts, setNewDealAlerts] = useState(initialNewDealAlerts);
+  const [savedProductUpdates, setSavedProductUpdates] = useState(
+    initialSavedProductUpdates,
+  );
+  const [dealExpiryReminders, setDealExpiryReminders] = useState(
+    initialDealExpiryReminders,
+  );
+  const [pushAlerts, setPushAlerts] = useState(initialPushAlerts);
+  const [unsubscribedAll, setUnsubscribedAll] = useState(initialUnsubscribedAll);
 
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsNotice, setPrefsNotice] = useState<string | null>(null);
@@ -73,6 +98,13 @@ export function PrivacySettingsPanel({
           minDiscountPercent,
           quietHoursStart: quietStart.trim() === "" ? null : Number(quietStart),
           quietHoursEnd: quietEnd.trim() === "" ? null : Number(quietEnd),
+          priceDropAlerts,
+          backInStockAlerts,
+          newDealAlerts,
+          savedProductUpdates,
+          dealExpiryReminders,
+          pushAlertsEnabled: pushAlerts,
+          unsubscribedAll,
         }),
       });
 
@@ -232,7 +264,98 @@ export function PrivacySettingsPanel({
               </span>
             </span>
           </label>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-[#F7FAFD] p-3.5 text-xs">
+            <input
+              type="checkbox"
+              checked={pushAlerts}
+              onChange={(event) => setPushAlerts(event.target.checked)}
+              className="mt-0.5 size-4 accent-[#2C6B9E]"
+            />
+            <span>
+              <strong className="block text-foreground">
+                Browser push notifications (future channel readiness)
+              </strong>
+              <span className="text-muted-foreground">
+                Store your Web Push opt-in preference for verified instant alerts once
+                device subscriptions are enabled; email delivery remains primary.
+              </span>
+            </span>
+          </label>
         </div>
+
+        <div className="space-y-2.5 rounded-xl border border-border bg-[#F7FAFD] p-4">
+          <p className="text-xs font-bold text-foreground">Verified Deal Alert Types</p>
+          <p className="text-[11px] text-muted-foreground">
+            Dapper Drop only dispatches deal alerts after partner verification succeeds;
+            stale or unverified offers never trigger notifications.
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-white px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={priceDropAlerts}
+                onChange={(event) => setPriceDropAlerts(event.target.checked)}
+                className="size-4 accent-[#2C6B9E]"
+              />
+              <span>Price Drop Alerts</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-white px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={backInStockAlerts}
+                onChange={(event) => setBackInStockAlerts(event.target.checked)}
+                className="size-4 accent-[#2C6B9E]"
+              />
+              <span>Back in Stock Alerts</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-white px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={newDealAlerts}
+                onChange={(event) => setNewDealAlerts(event.target.checked)}
+                className="size-4 accent-[#2C6B9E]"
+              />
+              <span>New Deal Alerts</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-white px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={savedProductUpdates}
+                onChange={(event) => setSavedProductUpdates(event.target.checked)}
+                className="size-4 accent-[#2C6B9E]"
+              />
+              <span>Saved Product Updates</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-white px-3 py-2 text-xs sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={dealExpiryReminders}
+                onChange={(event) => setDealExpiryReminders(event.target.checked)}
+                className="size-4 accent-[#2C6B9E]"
+              />
+              <span>Deal Expiry Reminders</span>
+            </label>
+          </div>
+        </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E65C5C]/30 bg-[#FDEEEE]/40 p-3.5 text-xs">
+          <input
+            type="checkbox"
+            checked={unsubscribedAll}
+            onChange={(event) => setUnsubscribedAll(event.target.checked)}
+            className="mt-0.5 size-4 accent-[#B92D2D]"
+          />
+          <span>
+            <strong className="block text-[#B92D2D]">
+              Unsubscribe from all deal &amp; promotional notifications
+            </strong>
+            <span className="text-muted-foreground">
+              Immediately suppresses all automated deal alerts and digests while keeping
+              mandatory account security messages intact.
+            </span>
+          </span>
+        </label>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">

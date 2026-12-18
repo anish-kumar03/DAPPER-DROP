@@ -1,3 +1,4 @@
+import type { DealLifecycleStatus } from "@/features/deals/utils/deal-lifecycle";
 import type {
   CurrencyCode,
   DepartmentSlug,
@@ -70,6 +71,11 @@ export interface DiscoveryProductOffer {
   readonly offerExpiry: string | null;
   readonly dataSource: "API_FEED" | "ADMIN_MANUAL" | "PARTNER_EXPORT";
   readonly isDemo: boolean;
+  readonly dealStatus?: DealLifecycleStatus;
+  readonly isVerifiedFresh?: boolean;
+  readonly isStale?: boolean;
+  readonly verifiedUntil?: string | null;
+  readonly staleAfterHours?: number;
 }
 
 export interface DiscoveryCatalogItem {
@@ -103,6 +109,17 @@ export interface DiscoveryCatalogItem {
   readonly availableColors: readonly string[];
   readonly isFixture: boolean;
   readonly externalFallbackUrl: string;
+  readonly dealStatus?: DealLifecycleStatus;
+  readonly isVerifiedFresh?: boolean;
+  readonly isStale?: boolean;
+  readonly lastCheckedAt?: string | null;
+  readonly offerExpiry?: string | null;
+  readonly featuredStatus?: "NONE" | "FEATURED" | "TRENDING" | "HERO";
+  readonly editorialLabels?: readonly string[];
+  readonly trendingScore?: number;
+  readonly hasRecentPriceDrop?: boolean;
+  readonly publishedAt?: string | null;
+  readonly evaluatedAtMs?: number;
 }
 
 export interface DiscoveryFacetOption {

@@ -25,6 +25,8 @@ import { RecentlyViewedStrip } from "@/features/catalog/components/recently-view
 import { RecentlyViewedTracker } from "@/features/catalog/components/recently-viewed-tracker";
 import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
+import { classifyDealLabels } from "@/features/deals/utils/deal-classification";
+import { summarizePriceHistory } from "@/features/deals/utils/price-history-analysis";
 import { getStorefrontProductDetail } from "@/services/discovery.service";
 import { formatDiscountLabel, formatMinorUnits } from "@/utils/format";
 
@@ -57,6 +59,16 @@ async function ProductDetailContent({ slug }: { slug: string }) {
 
   const { item, offers, variants, specifications, priceHistory, dealEvents } = detail;
   const primaryOffer = offers[0] ?? null;
+  const classificationLabels = classifyDealLabels(item, item.evaluatedAtMs);
+  const priceHistorySummary = summarizePriceHistory(
+    priceHistory.map((point) => ({
+      previousPriceMinor: point.previousPriceMinor,
+      newPriceMinor: point.newPriceMinor,
+      observedAt: point.observedAt,
+    })),
+    primaryOffer?.sellingPriceMinor ?? item.salePriceMinor,
+    item.currency,
+  );
 
   const primaryCtaHref =
     !item.isFixture && primaryOffer
@@ -114,6 +126,9 @@ async function ProductDetailContent({ slug }: { slug: string }) {
                 }
                 variant={item.discountPercent >= 35 ? "sale" : "drop"}
               />
+              {classificationLabels.map((label) => (
+                <DealBadge key={label} label={label} variant="subtle" />
+              ))}
               <StockBadge status={item.stockStatus} />
               <Link
                 href={`/search?brand=${encodeURIComponent(item.brandSlug)}`}
@@ -157,16 +172,29 @@ async function ProductDetailContent({ slug }: { slug: string }) {
               isFixture={item.isFixture}
             />
             {primaryOffer ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Lowest active listing via{" "}
-                <span className="font-semibold text-foreground">
-                  {primaryOffer.marketplaceName}
-                </span>
-                {primaryOffer.sellerName ? ` (Seller: ${primaryOffer.sellerName})` : ""}
-                {primaryOffer.lastCheckedAt
-                  ? ` • Verified ${formatAdminTimestamp(primaryOffer.lastCheckedAt)}`
-                  : ""}
-              </p>
+              <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                <p>
+                  Lowest active listing via{" "}
+                  <span className="font-semibold text-foreground">
+                    {primaryOffer.marketplaceName}
+                  </span>
+                  {primaryOffer.sellerName
+                    ? ` (Seller: ${primaryOffer.sellerName})`
+                    : ""}
+                  {primaryOffer.lastCheckedAt
+                    ? primaryOffer.isStale
+                      ? ` • Last checked ${formatAdminTimestamp(primaryOffer.lastCheckedAt)} (verification pending)`
+                      : ` • Verified ${formatAdminTimestamp(primaryOffer.lastCheckedAt)}`
+                    : ""}
+                </p>
+                {primaryOffer.isStale ? (
+                  <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                    Freshness notice: Partner verification has elapsed beyond the
+                    configured check window. Live stock and offer pricing are
+                    temporarily marked unverified pending the next sync cycle.
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
@@ -401,6 +429,13 @@ async function ProductDetailContent({ slug }: { slug: string }) {
             >
               Full Price Ledger
             </Link>
+          </div>
+
+          <div className="rounded-xl border border-[#8FC9F4]/50 bg-[#EAF5FF]/50 px-3.5 py-2.5 text-[11px] text-[#172B40]">
+            <p className="font-semibold">{priceHistorySummary.coverageSummary}</p>
+            <p className="mt-0.5 text-[#4E6075]">
+              {priceHistorySummary.windowLowDisclaimer}
+            </p>
           </div>
 
           {priceHistory.length === 0 ? (

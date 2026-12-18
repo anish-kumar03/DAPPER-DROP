@@ -22,6 +22,13 @@ async function PrivacyContent() {
       initialMinDiscountPercent={notifPrefs?.min_discount_percent ?? 15}
       initialQuietStart={notifPrefs?.quiet_hours_start ?? null}
       initialQuietEnd={notifPrefs?.quiet_hours_end ?? null}
+      initialPriceDropAlerts={notifPrefs?.price_drop_alerts ?? true}
+      initialBackInStockAlerts={notifPrefs?.back_in_stock_alerts ?? true}
+      initialNewDealAlerts={notifPrefs?.new_deal_alerts ?? true}
+      initialSavedProductUpdates={notifPrefs?.saved_product_updates ?? true}
+      initialDealExpiryReminders={notifPrefs?.deal_expiry_reminders ?? true}
+      initialPushAlerts={notifPrefs?.push_alerts_enabled ?? false}
+      initialUnsubscribedAll={notifPrefs?.unsubscribed_all ?? false}
       activeDeletionRequest={
         deletionRequest
           ? {

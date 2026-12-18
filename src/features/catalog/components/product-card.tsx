@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FixtureProductArtwork } from "@/features/catalog/components/fixture-product-artwork";
 import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
 import { fixtureToDiscoveryItem } from "@/features/catalog/utils/catalog-query";
+import { classifyDealLabels } from "@/features/deals/utils/deal-classification";
 import type { DiscoveryCatalogItem } from "@/providers/search/search-provider";
 import type { CatalogProductFixture } from "@/types/domain";
 
@@ -35,14 +36,20 @@ export function ProductCard({ product }: ProductCardProps) {
         : item.externalFallbackUrl;
 
   const isInternalFallback = !item.isFixture && !item.primaryOfferId;
-  const dealTag =
-    item.discountPercent >= 40
-      ? `${item.discountPercent}% Off Drop`
-      : item.discountPercent > 0
-        ? "Verified Price Cut"
-        : item.productType === "OWNED"
-          ? "First-Party Drop"
-          : "Catalog Listing";
+  const classificationLabels = classifyDealLabels(item, item.evaluatedAtMs);
+  const primaryClassification = classificationLabels[0] ?? null;
+
+  const dealTag = item.isStale
+    ? "Verification pending"
+    : primaryClassification
+      ? primaryClassification
+      : item.discountPercent >= 40
+        ? `${item.discountPercent}% Off Drop`
+        : item.discountPercent > 0
+          ? "Verified Price Cut"
+          : item.productType === "OWNED"
+            ? "First-Party Drop"
+            : "Catalog Listing";
 
   return (
     <article className="group flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8FC9F4] hover:shadow-md">
@@ -74,8 +81,13 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5">
             <DealBadge
               label={item.isFixture ? (item.marketplaceName ?? "Fixture") : dealTag}
-              variant={item.discountPercent >= 35 ? "sale" : "drop"}
+              variant={
+                item.isStale ? "drop" : item.discountPercent >= 35 ? "sale" : "drop"
+              }
             />
+            {!item.isFixture && classificationLabels.length > 1 ? (
+              <DealBadge label={classificationLabels[1]!} variant="subtle" />
+            ) : null}
           </div>
 
           <div className="absolute top-2.5 right-2.5 z-20">

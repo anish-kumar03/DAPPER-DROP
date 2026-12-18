@@ -12,12 +12,32 @@ export const productTypeSchema = z.enum(["AFFILIATE", "MANUAL", "OWNED"]);
 export const publishingStatusSchema = z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]);
 export const featuredStatusSchema = z.enum(["NONE", "FEATURED", "TRENDING", "HERO"]);
 export const stockStatusSchema = z.enum(["IN_STOCK", "OUT_OF_STOCK", "UNKNOWN"]);
+export const dealLifecycleStatusSchema = z.enum([
+  "ACTIVE",
+  "EXPIRED",
+  "PAUSED",
+  "UNAVAILABLE",
+  "NEEDS_VERIFICATION",
+]);
+export const editorialLabelSchema = z.enum([
+  "BEST_DEAL",
+  "EDITORS_PICK",
+  "LIMITED_OFFER",
+]);
 export const offerDataSourceSchema = z.enum([
   "API_FEED",
   "ADMIN_MANUAL",
   "PARTNER_EXPORT",
 ]);
 export const offerSyncStatusSchema = z.enum(["ACTIVE", "STALE", "PAUSED", "ERROR"]);
+export const notificationTypeSchema = z.enum([
+  "PRICE_DROP_ALERT",
+  "BACK_IN_STOCK",
+  "NEW_DEAL_ALERT",
+  "SAVED_PRODUCT_UPDATE",
+  "DEAL_EXPIRY_REMINDER",
+  "SYSTEM_ALERT",
+]);
 export const departmentSchema = z.enum([
   "clothing",
   "shoes",
@@ -116,6 +136,7 @@ export const upsertProductSchema = z.object({
   ratingSource: z.string().trim().max(120).nullable().optional(),
   model3dUrl: safeExternalUrlSchema.nullable().optional(),
   model3dFormat: z.enum(["GLB", "GLTF"]).nullable().optional(),
+  editorialLabels: z.array(editorialLabelSchema).max(3).optional(),
   isDemo: z.boolean().default(false),
 });
 
@@ -136,6 +157,10 @@ export const upsertProductOfferSchema = z
     offerExpiry: z.string().datetime().nullable().optional(),
     dataSource: offerDataSourceSchema.default("API_FEED"),
     syncStatus: offerSyncStatusSchema.default("ACTIVE"),
+    dealStatus: dealLifecycleStatusSchema.default("ACTIVE"),
+    verifiedUntil: z.string().datetime().nullable().optional(),
+    staleAfterHours: z.number().int().min(1).max(720).default(24),
+    failureStreak: z.number().int().min(0).max(1000).default(0),
     isActive: z.boolean().default(true),
     sellerName: z.string().trim().max(160).nullable().optional(),
     sellerRating: z.number().min(0).max(5).nullable().optional(),
@@ -158,6 +183,11 @@ export const recordPriceObservationSchema = z.object({
   marketplaceId: uuidSchema,
   previousPrice: numericPriceSchema.nullable().optional(),
   newPrice: numericPriceSchema,
+  previousMrp: numericPriceSchema.nullable().optional(),
+  newMrp: numericPriceSchema.nullable().optional(),
+  changeType: z
+    .enum(["INITIAL", "PRICE_DROP", "PRICE_INCREASE", "MRP_CHANGE"])
+    .default("INITIAL"),
   currency: currencyCodeSchema.default("INR"),
   observedAt: z.string().datetime().optional(),
   sourceReference: z.string().trim().min(1).max(200),
@@ -205,6 +235,13 @@ export const updateNotificationPreferencesSchema = z.object({
   minDiscountPercent: z.number().int().min(1).max(95),
   quietHoursStart: z.number().int().min(0).max(23).nullable().optional(),
   quietHoursEnd: z.number().int().min(0).max(23).nullable().optional(),
+  priceDropAlerts: z.boolean().optional(),
+  backInStockAlerts: z.boolean().optional(),
+  newDealAlerts: z.boolean().optional(),
+  savedProductUpdates: z.boolean().optional(),
+  dealExpiryReminders: z.boolean().optional(),
+  pushAlertsEnabled: z.boolean().optional(),
+  unsubscribedAll: z.boolean().optional(),
 });
 
 export const saveProductSchema = z.object({
@@ -293,6 +330,7 @@ export const createAdminAuditLogSchema = z.object({
 });
 
 export type UpsertCategoryInput = z.infer<typeof upsertCategorySchema>;
+export type EditorialLabelInput = z.infer<typeof editorialLabelSchema>;
 export type UpsertBrandInput = z.infer<typeof upsertBrandSchema>;
 export type UpsertProductInput = z.input<typeof upsertProductSchema>;
 export type UpsertProductOfferInput = z.input<typeof upsertProductOfferSchema>;

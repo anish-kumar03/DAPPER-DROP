@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,18 +65,28 @@ export function NotificationsPanel({
           </p>
         </div>
 
-        {unreadCount > 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={markingAll}
-            onClick={() => void markAllRead()}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/account/privacy"
+            className="inline-flex h-8 items-center rounded-md border border-border bg-[#F7FAFD] px-3 text-xs font-semibold text-foreground transition-colors hover:border-[#66B3ED] hover:bg-[#EAF5FF]"
           >
-            <CheckCheck className="size-4" aria-hidden="true" />
-            <span>{markingAll ? "Marking..." : `Mark all read (${unreadCount})`}</span>
-          </Button>
-        ) : null}
+            Alert preferences &amp; opt-out
+          </Link>
+          {unreadCount > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={markingAll}
+              onClick={() => void markAllRead()}
+            >
+              <CheckCheck className="size-4" aria-hidden="true" />
+              <span>
+                {markingAll ? "Marking..." : `Mark all read (${unreadCount})`}
+              </span>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {items.length === 0 ? (

@@ -1,6 +1,6 @@
 # Dapper Drop — Entity Relationship Diagram (ERD)
 
-This ERD covers all 36 normalized PostgreSQL tables across Identity, Catalogue, Reviews/Feedback, Marketplace, Pricing History, User Activity, Administration, and Content.
+This ERD covers normalized PostgreSQL tables across Identity, Catalogue, Reviews/Feedback, Marketplace, Pricing History, User Activity, Administration, Automation/Alerts, and Content.
 
 ```mermaid
 erDiagram
@@ -12,6 +12,7 @@ erDiagram
     AUTH_USERS ||--o{ RECENTLY_VIEWED : "views"
     AUTH_USERS ||--o{ SEARCH_HISTORY : "searches"
     AUTH_USERS ||--o{ NOTIFICATIONS : "receives"
+    AUTH_USERS ||--o{ USER_PUSH_SUBSCRIPTIONS : "registers push"
     AUTH_USERS ||--o{ ACCOUNT_DELETION_REQUESTS : "requests removal"
 
     CATEGORIES ||--o{ CATEGORIES : "parent hierarchy"
@@ -37,6 +38,11 @@ erDiagram
     PRODUCT_OFFERS ||--o{ PRICE_HISTORY : "append-only"
     PRODUCT_OFFERS ||--o{ STOCK_HISTORY : "append-only"
     PRODUCT_OFFERS ||--o{ DEAL_EVENTS : "emits"
+
+    AUTOMATION_JOB_RUNS ||--o{ FAILED_SYNC_JOBS : "dead-letters on exhaustion"
+    MARKETPLACES ||--o{ FAILED_SYNC_JOBS : "sync target"
+    PRODUCTS ||--o{ NOTIFICATIONS : "deal context"
+    PRODUCT_OFFERS ||--o{ NOTIFICATIONS : "offer context"
 
     PRODUCTS ||--o{ SAVED_PRODUCTS : "saved"
     PRODUCTS ||--o{ PRODUCT_VIEW_EVENTS : "viewed"
