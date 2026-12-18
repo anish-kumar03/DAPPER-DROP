@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/common/empty-state";
+import { CatalogListAnalytics } from "@/features/analytics/components/catalog-list-analytics";
 import {
   ProductCard,
   type StorefrontProductCardModel,
@@ -8,6 +9,8 @@ import { cn } from "cn";
 interface ProductGridProps {
   products: readonly StorefrontProductCardModel[];
   columns?: 3 | 4;
+  listId?: string;
+  listName?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyActionLabel?: string;
@@ -18,6 +21,8 @@ interface ProductGridProps {
 export function ProductGrid({
   products,
   columns = 4,
+  listId,
+  listName,
   emptyTitle = "No matching products found",
   emptyDescription = "Adjust your search terms, price ceiling, discount range, or availability filters to discover more deals.",
   emptyActionLabel = "Reset filters",
@@ -36,16 +41,37 @@ export function ProductGrid({
   }
 
   return (
-    <div
-      className={cn(
-        "grid gap-4 sm:grid-cols-2",
-        columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4",
-        className,
-      )}
-    >
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
-      ))}
-    </div>
+    <>
+      <CatalogListAnalytics
+        products={products.map((product) => ({
+          id: product.id,
+          title: product.title,
+          brand: product.brand,
+          categoryName:
+            "categoryName" in product ? product.categoryName : product.subcategory,
+          salePriceMinor: product.salePriceMinor,
+          originalPriceMinor: product.originalPriceMinor,
+          currency: product.currency,
+        }))}
+        listId={listId}
+        listName={listName}
+      />
+      <div
+        className={cn(
+          "grid gap-4 sm:grid-cols-2",
+          columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4",
+          className,
+        )}
+      >
+        {products.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            listId={listId}
+            listName={listName}
+          />
+        ))}
+      </div>
+    </>
   );
 }

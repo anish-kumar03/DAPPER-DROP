@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseConsentPreferences } from "@/lib/analytics/consent";
 import { extractClientIp, extractUserAgent } from "@/lib/auth/http";
 import { getOptionalAuthContext } from "@/lib/auth/session";
 import { logger } from "@/services/logger.service";
@@ -55,6 +56,20 @@ function renderUnavailableOfferHtml(params: {
 </html>`;
 }
 
+function readConsentGrantedFromCookieHeader(cookieHeader: string | null): boolean {
+  if (!cookieHeader) {
+    return false;
+  }
+  const entries = cookieHeader.split(";");
+  for (const entry of entries) {
+    const trimmed = entry.trim();
+    if (trimmed.startsWith("dd_consent_v1=")) {
+      return parseConsentPreferences(trimmed.slice("dd_consent_v1=".length)).analytics;
+    }
+  }
+  return false;
+}
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ offerId: string }> },
@@ -64,12 +79,17 @@ export async function GET(
     const session = await getOptionalAuthContext();
     const ip = extractClientIp(request);
     const ua = extractUserAgent(request);
+    const consentGranted = readConsentGrantedFromCookieHeader(
+      request.headers.get("cookie"),
+    );
 
     const resolution = await resolveAndTrackOutboundOffer({
       offerId,
       userId: session?.userId ?? null,
       referrer: request.headers.get("referer"),
+      requestUrl: request.url,
       clientKey: `${ip}:${ua}`,
+      consentGranted,
     });
 
     if (resolution.status === "REDIRECT") {

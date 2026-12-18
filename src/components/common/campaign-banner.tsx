@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { SponsoredBadge } from "@/components/monetization/sponsored-badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 
@@ -14,6 +15,9 @@ interface CampaignBannerProps {
   ctaHref: string;
   secondaryCtaLabel?: string;
   secondaryCtaHref?: string;
+  isSponsored?: boolean;
+  sponsorName?: string | null;
+  sponsorshipDisclosure?: string | null;
   priority?: boolean;
   className?: string;
 }
@@ -28,6 +32,9 @@ export function CampaignBanner({
   ctaHref,
   secondaryCtaLabel,
   secondaryCtaHref,
+  isSponsored = false,
+  sponsorName = null,
+  sponsorshipDisclosure = null,
   priority = false,
   className,
 }: CampaignBannerProps) {
@@ -41,9 +48,16 @@ export function CampaignBanner({
       <div className="grid items-stretch lg:grid-cols-12">
         <div className="flex flex-col justify-between gap-6 p-6 sm:p-9 lg:col-span-6 lg:p-11">
           <div className="space-y-4">
-            <span className="inline-flex w-fit items-center rounded-full border border-[#8FC9F4]/60 bg-[#EAF5FF] px-3 py-1 text-xs font-semibold text-[#172B40]">
-              {eyebrow}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex w-fit items-center rounded-full border border-[#8FC9F4]/60 bg-[#EAF5FF] px-3 py-1 text-xs font-semibold text-[#172B40]">
+                {eyebrow}
+              </span>
+              <SponsoredBadge
+                isSponsored={isSponsored}
+                sponsorName={sponsorName}
+                sponsorshipDisclosure={sponsorshipDisclosure}
+              />
+            </div>
             <h1 className="dd-text-display text-foreground">{title}</h1>
             <p className="dd-text-body max-w-xl text-muted-foreground">{description}</p>
           </div>

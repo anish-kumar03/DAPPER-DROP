@@ -309,6 +309,10 @@ export const upsertBannerSchema = z
     sortOrder: z.number().int().min(0).max(1000).default(0),
     startsAt: z.string().datetime().nullable().optional(),
     endsAt: z.string().datetime().nullable().optional(),
+    isSponsored: z.boolean().default(false),
+    sponsorName: z.string().trim().max(120).nullable().optional(),
+    sponsorshipDisclosure: z.string().trim().max(280).nullable().optional(),
+    campaignCode: z.string().trim().max(80).nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.startsAt && data.endsAt && data.endsAt <= data.startsAt) {
@@ -354,10 +358,89 @@ export const upsertArticleSchema = z.object({
   readingTimeMinutes: z.number().int().min(1).max(60).default(5),
   relatedDepartment: departmentSchema.nullable().optional(),
   isFeatured: z.boolean().default(false),
+  isSponsored: z.boolean().default(false),
+  sponsorName: z.string().trim().max(120).nullable().optional(),
+  sponsorshipDisclosure: z.string().trim().max(280).nullable().optional(),
   publishingStatus: publishingStatusSchema.default("DRAFT"),
   publishedAt: z.string().datetime().nullable().optional(),
   scheduledFor: z.string().datetime().nullable().optional(),
   relatedProducts: z.array(articleRelatedProductInputSchema).max(12).default([]),
+});
+
+export const acquisitionChannelSchema = z.enum([
+  "organic_search",
+  "paid_search",
+  "social_media",
+  "direct",
+  "referral",
+]);
+
+export const adPlacementSurfaceSchema = z.enum([
+  "HOME_INLINE",
+  "CATEGORY_INLINE",
+  "EDITORIAL_INLINE",
+]);
+
+export const upsertMonetizationSettingsSchema = z.object({
+  adsenseEnabled: z.boolean(),
+  adsensePublisherId: z
+    .string()
+    .trim()
+    .regex(
+      /^ca-pub-\d{10,20}$/,
+      "Publisher ID must match ca-pub-XXXXXXXXXXXXXXXX format.",
+    )
+    .nullable()
+    .optional(),
+  adsTxtPublisherLine: z.string().trim().max(240).nullable().optional(),
+  sponsoredPlacementsEnabled: z.boolean().default(true),
+  defaultAffiliateDisclosure: z.string().trim().min(20).max(400),
+});
+
+export const upsertAdSlotSchema = z.object({
+  id: uuidSchema.optional(),
+  slotKey: slugSchema,
+  name: z.string().trim().min(2).max(120),
+  placementSurface: adPlacementSurfaceSchema,
+  adsenseSlotId: z
+    .string()
+    .trim()
+    .regex(/^\d{6,20}$/, "AdSense Slot ID must contain 6 to 20 digits.")
+    .nullable()
+    .optional(),
+  adFormat: z.enum(["auto", "rectangle", "horizontal", "fluid"]).default("auto"),
+  isEnabled: z.boolean().default(false),
+  minHeightPx: z.number().int().min(50).max(600).default(100),
+});
+
+export const reconcileAffiliateConversionSchema = z.object({
+  marketplaceId: uuidSchema,
+  offerId: uuidSchema.nullable().optional(),
+  productId: uuidSchema.nullable().optional(),
+  outboundClickId: uuidSchema.nullable().optional(),
+  externalOrderRef: z.string().trim().min(2).max(120),
+  externalProductId: z.string().trim().max(160).nullable().optional(),
+  utmCampaign: z.string().trim().max(120).nullable().optional(),
+  conversionStatus: z
+    .enum(["TENTATIVE", "APPROVED", "DISAPPROVED", "CANCELLED"])
+    .default("TENTATIVE"),
+  orderAmountMinor: z.number().int().nonnegative().nullable().optional(),
+  commissionMinor: z.number().int().nonnegative().nullable().optional(),
+  currency: currencyCodeSchema.default("INR"),
+  reportedAt: z.string().datetime().optional(),
+  reconciledAt: z.string().datetime().nullable().optional(),
+  reconciliationNotes: z.string().trim().max(400).nullable().optional(),
+});
+
+export const recordAnalyticsVisitSchema = z.object({
+  visitorTokenHash: z.string().trim().min(8).max(64),
+  pagePath: z.string().trim().min(1).max(240),
+  utmSource: z.string().trim().max(100).nullable().optional(),
+  utmMedium: z.string().trim().max(100).nullable().optional(),
+  utmCampaign: z.string().trim().max(120).nullable().optional(),
+  acquisitionChannel: acquisitionChannelSchema.default("direct"),
+  isReturning: z.boolean().default(false),
+  consentGranted: z.literal(true),
 });
 
 export const createAdminAuditLogSchema = z.object({
@@ -397,3 +480,13 @@ export type CreateDapperDropFeedbackInput = z.input<
   typeof createDapperDropFeedbackSchema
 >;
 export type RecordSearchHistoryInput = z.input<typeof recordSearchHistorySchema>;
+export type AcquisitionChannelInput = z.infer<typeof acquisitionChannelSchema>;
+export type AdPlacementSurfaceInput = z.infer<typeof adPlacementSurfaceSchema>;
+export type UpsertMonetizationSettingsInput = z.infer<
+  typeof upsertMonetizationSettingsSchema
+>;
+export type UpsertAdSlotInput = z.infer<typeof upsertAdSlotSchema>;
+export type ReconcileAffiliateConversionInput = z.infer<
+  typeof reconcileAffiliateConversionSchema
+>;
+export type RecordAnalyticsVisitInput = z.infer<typeof recordAnalyticsVisitSchema>;

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Clock, Search, TrendingUp, X } from "lucide-react";
 import { cn } from "cn";
+import { trackSearchQuery } from "@/lib/analytics/tracker";
 import type {
   PopularSearchTerm,
   SearchSuggestionItem,
@@ -167,6 +168,7 @@ export function SearchBar({
     const trimmed = rawTerm.trim();
     if (trimmed.length >= 2) {
       saveLocalRecentSearch(trimmed);
+      trackSearchQuery({ searchTerm: trimmed });
     }
     setIsOpen(false);
     if (onSubmitSearch) {

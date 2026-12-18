@@ -90,17 +90,28 @@ export async function POST(request: Request) {
 
     await syncVerifiedAuthUserToProfile(verifyResult.data.user);
 
+    const createdMs = Date.parse(verifyResult.data.user.created_at ?? "");
+    const lastSignInMs = Date.parse(verifyResult.data.user.last_sign_in_at ?? "");
+    const isNewSignup =
+      Number.isFinite(createdMs) &&
+      (!Number.isFinite(lastSignInMs) ||
+        Math.abs(lastSignInMs - createdMs) <= 15_000) &&
+      Date.now() - createdMs <= 300_000;
+    const authEvent = isNewSignup ? "sign_up" : "login";
+
     const redirectTo = sanitizeRedirectPath(input.next, "/account");
 
     logger.info("Passwordless OTP verified", {
       userId: verifyResult.data.user.id,
       channel: input.channel,
+      authEvent,
     });
 
     return NextResponse.json(
       {
         ok: true,
         userId: verifyResult.data.user.id,
+        authEvent,
         redirectTo,
       },
       { headers: { "Cache-Control": "no-store" } },

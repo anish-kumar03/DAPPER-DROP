@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
@@ -11,6 +11,7 @@ import { StockBadge } from "@/components/common/stock-badge";
 import { Button } from "@/components/ui/button";
 import { FixtureProductArtwork } from "@/features/catalog/components/fixture-product-artwork";
 import { validateComparisonCompatibility } from "@/features/catalog/utils/catalog-query";
+import { trackComparisonCreated } from "@/lib/analytics/tracker";
 import type { DiscoveryCatalogItem } from "@/providers/search/search-provider";
 import type { DiscoveryCompareItem } from "@/repositories/discovery.repository";
 import { formatMinorUnits } from "@/utils/format";
@@ -45,6 +46,16 @@ export function CompareProductsClient({
     () => validateComparisonCompatibility(selectedItems),
     [selectedItems],
   );
+
+  useEffect(() => {
+    if (selectedItems.length < 2) {
+      return;
+    }
+    trackComparisonCreated({
+      productSlugs: selectedItems.map((item) => item.slug),
+      departments: Array.from(new Set(selectedItems.map((item) => item.department))),
+    });
+  }, [selectedItems]);
 
   const allSpecKeys = useMemo(() => {
     const keys: string[] = [];

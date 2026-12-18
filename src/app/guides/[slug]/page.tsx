@@ -6,6 +6,9 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, Clock, ExternalLink, UserCheck } from "lucide-react";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { ProductDetailSkeleton } from "@/components/common/skeletons";
+import { AdSlot } from "@/components/monetization/ad-slot";
+import { AffiliateDisclosureBanner } from "@/components/monetization/affiliate-disclosure-banner";
+import { SponsoredBadge } from "@/components/monetization/sponsored-badge";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
@@ -20,6 +23,7 @@ import {
   buildBreadcrumbListJsonLd,
 } from "@/lib/seo/structured-data";
 import { getPublicGuideDetailBySlug } from "@/services/editorial-cms.service";
+import { getPublicMonetizationConfig } from "@/services/monetization.service";
 import { formatDiscountLabel, formatMinorUnits } from "@/utils/format";
 
 export function generateStaticParams() {
@@ -60,10 +64,15 @@ export async function generateMetadata({
 }
 
 async function GuideDetailContent({ slug }: { slug: string }) {
-  const { dataMode, article, relatedGuides } = await getPublicGuideDetailBySlug(slug);
+  const [{ dataMode, article, relatedGuides }, monetization] = await Promise.all([
+    getPublicGuideDetailBySlug(slug),
+    getPublicMonetizationConfig(),
+  ]);
   if (!article) {
     notFound();
   }
+  const editorialAdSlot =
+    monetization.slots.find((s) => s.placementSurface === "EDITORIAL_INLINE") ?? null;
 
   const sections = parseGuideMarkdownSections(article.bodyMarkdown);
   const departmentMeta = article.relatedDepartment
@@ -121,6 +130,14 @@ async function GuideDetailContent({ slug }: { slug: string }) {
             <Clock className="size-3.5" aria-hidden="true" />
             {article.readingTimeMinutes} min read
           </span>
+          {monetization.sponsoredPlacementsEnabled ? (
+            <SponsoredBadge
+              isSponsored={article.isSponsored}
+              sponsorName={article.sponsorName}
+              sponsorshipDisclosure={article.sponsorshipDisclosure}
+              showDisclosure
+            />
+          ) : null}
         </div>
 
         <h1 className="dd-text-page-heading max-w-4xl text-foreground">
@@ -277,8 +294,29 @@ async function GuideDetailContent({ slug }: { slug: string }) {
               <Link href="/compare" className="font-semibold text-[#172B40] underline">
                 Compare Specs
               </Link>
+              <Link
+                href="/affiliate-disclosure"
+                className="font-semibold text-[#172B40] underline"
+              >
+                Affiliate Disclosure
+              </Link>
             </div>
           </div>
+
+          <AffiliateDisclosureBanner compact />
+
+          {editorialAdSlot ? (
+            <AdSlot
+              surface="EDITORIAL_INLINE"
+              settingsEnabled={monetization.adsenseEnabled}
+              slotEnabled={editorialAdSlot.isEnabled}
+              publisherId={monetization.adsensePublisherId}
+              adsenseSlotId={editorialAdSlot.adsenseSlotId}
+              adFormat={editorialAdSlot.adFormat}
+              minHeightPx={editorialAdSlot.minHeightPx}
+              slotLabel={editorialAdSlot.name}
+            />
+          ) : null}
         </aside>
       </div>
 

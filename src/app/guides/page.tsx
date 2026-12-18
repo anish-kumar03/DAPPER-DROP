@@ -6,6 +6,7 @@ import { ArrowRight, BookOpen, Clock } from "lucide-react";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProductGridSkeleton } from "@/components/common/skeletons";
+import { SponsoredBadge } from "@/components/monetization/sponsored-badge";
 import { JsonLd } from "@/components/seo/json-ld";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
 import { buildPublicPageMetadata } from "@/lib/seo/metadata";
@@ -146,6 +147,10 @@ async function GuidesHubContent({
                       <Clock className="size-3.5" aria-hidden="true" />
                       {featuredGuide.readingTimeMinutes} min read
                     </span>
+                    <SponsoredBadge
+                      isSponsored={featuredGuide.isSponsored}
+                      sponsorName={featuredGuide.sponsorName}
+                    />
                   </div>
                   <h2 className="text-xl font-bold text-foreground sm:text-2xl">
                     <Link
@@ -211,6 +216,10 @@ async function GuidesHubContent({
                         </span>
                         <span>{guide.readingTimeMinutes} min read</span>
                       </div>
+                      <SponsoredBadge
+                        isSponsored={guide.isSponsored}
+                        sponsorName={guide.sponsorName}
+                      />
                       <h2 className="text-base font-bold text-foreground">
                         <Link
                           href={`/guides/${encodeURIComponent(guide.slug)}`}

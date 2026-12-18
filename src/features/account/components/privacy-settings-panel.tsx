@@ -7,6 +7,7 @@ import { useToast } from "@/components/common/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { accountDeletionRequestSchema } from "@/features/auth/schemas";
+import { trackNotificationOptIn } from "@/lib/analytics/tracker";
 
 interface PrivacySettingsPanelProps {
   initialEmailAlerts: boolean;
@@ -115,6 +116,19 @@ export function PrivacySettingsPanel({
       }
 
       setPrefsNotice("Notification & privacy preferences saved.");
+      if (!unsubscribedAll) {
+        const enabledChannels: ("email" | "sms" | "push" | "digest")[] = [];
+        if (emailAlerts) enabledChannels.push("email");
+        if (smsAlerts) enabledChannels.push("sms");
+        if (pushAlerts) enabledChannels.push("push");
+        if (weeklyDigest) enabledChannels.push("digest");
+        if (enabledChannels.length > 0) {
+          trackNotificationOptIn({
+            channels: enabledChannels,
+            minDiscountPercent,
+          });
+        }
+      }
       showToast({
         title: "Privacy preferences updated",
         description: "Alert channels and discount thresholds saved cleanly.",

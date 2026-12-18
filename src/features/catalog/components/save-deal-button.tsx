@@ -4,12 +4,16 @@ import { Heart } from "lucide-react";
 import { useToast } from "@/components/common/toast-provider";
 import { Button } from "@/components/ui/button";
 import { useSavedDeals } from "@/features/saved/saved-deals-context";
+import type { AnalyticsProductItem } from "@/lib/analytics/events";
+import { trackWishlistToggle } from "@/lib/analytics/tracker";
 import { cn } from "cn";
 
 interface SaveDealButtonProps {
   productId: string;
   productTitle: string;
   offerId?: string | null;
+  analyticsItem?: AnalyticsProductItem;
+  valueDecimal?: number;
   size?: "sm" | "md";
   className?: string;
 }
@@ -18,6 +22,8 @@ export function SaveDealButton({
   productId,
   productTitle,
   offerId,
+  analyticsItem,
+  valueDecimal,
   size = "sm",
   className,
 }: SaveDealButtonProps) {
@@ -28,6 +34,17 @@ export function SaveDealButton({
 
   function handleToggle() {
     const added = toggleSaved(productId, offerId);
+    trackWishlistToggle({
+      action: added ? "add" : "remove",
+      currency: analyticsItem?.currency ?? "INR",
+      value: valueDecimal ?? analyticsItem?.price,
+      item: analyticsItem ?? {
+        item_id: productId,
+        item_name: productTitle,
+        currency: "INR",
+        quantity: 1,
+      },
+    });
     showToast({
       title: added ? "Saved to Saved Deals" : "Removed from Saved Deals",
       description: added

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { AnalyticsProductItem } from "@/lib/analytics/events";
+import { trackViewItem } from "@/lib/analytics/tracker";
 
 const RECENT_VIEWED_KEY = "dapper-drop:recently-viewed:v1";
 export const RECENT_VIEWED_EVENT = "dapper-drop:recently-viewed-updated";
@@ -41,13 +43,30 @@ function appendLocalRecentlyViewed(slugOrId: string) {
 interface RecentlyViewedTrackerProps {
   productId: string;
   slug: string;
+  analyticsItem?: AnalyticsProductItem;
+  valueDecimal?: number;
+  currency?: "INR" | "USD" | "EUR" | "GBP";
 }
 
-export function RecentlyViewedTracker({ productId, slug }: RecentlyViewedTrackerProps) {
+export function RecentlyViewedTracker({
+  productId,
+  slug,
+  analyticsItem,
+  valueDecimal,
+  currency = "INR",
+}: RecentlyViewedTrackerProps) {
   const sentRef = useRef<string | null>(null);
 
   useEffect(() => {
     appendLocalRecentlyViewed(slug);
+
+    if (analyticsItem) {
+      trackViewItem({
+        currency,
+        value: valueDecimal ?? analyticsItem.price ?? 0,
+        item: analyticsItem,
+      });
+    }
 
     if (sentRef.current === productId) {
       return;
@@ -62,7 +81,7 @@ export function RecentlyViewedTracker({ productId, slug }: RecentlyViewedTracker
         referrerPath: typeof window !== "undefined" ? window.location.pathname : null,
       }),
     }).catch(() => undefined);
-  }, [productId, slug]);
+  }, [analyticsItem, currency, productId, slug, valueDecimal]);
 
   return null;
 }

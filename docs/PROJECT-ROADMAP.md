@@ -15,9 +15,9 @@
 | **Phase 07** | **Live Catalog Search, Discovery, Detail, Compare & Price History Engine**     | **Complete** |
 | **Phase 08** | **Automated Deal Lifecycle, Stock Monitoring, Scheduled Sync & Notifications** | **Complete** |
 | **Phase 09** | **Technical SEO, Clean URL Architecture, JSON-LD & Editorial Guides CMS**      | **Complete** |
-| Phase 10     | SMS Price-Drop Delivery (`+91` DLT), Web Push VAPID Activation & Digests       | Planned      |
-| Phase 11     | Analytics (GA4), Affiliate Attribution Telemetry, Caching & Load Hardening     | Planned      |
-| Phase 12     | Production Release Readiness, Monitoring, Runbooks & Launch on `main`          | Planned      |
+| **Phase 10** | **Google Analytics 4, Affiliate Attribution, Monetization & Compliance**       | **Complete** |
+| Phase 11     | SMS Price-Drop Delivery (`+91` DLT), Web Push VAPID Activation & Digests       | Planned      |
+| Phase 12     | Production Release Readiness, Monitoring, Load Hardening & Launch on `main`    | Planned      |
 
 ## Phase 04 Deliverables Checklist
 
@@ -74,3 +74,12 @@
 - [x] Dynamic XML sitemap (`src/app/sitemap.ts` + `src/lib/seo/sitemap-builder.ts`) and `robots.txt` (`src/app/robots.ts`) excluding `/admin`, `/account`, `/search`, `/saved`, `/compare`, `/go/`, `/api/`, draft/demo/expired products, and future-scheduled guides
 - [x] Editorial Buying Guides CMS (`supabase/migrations/20261218001100_editorial_cms_and_seo.sql`, `src/repositories/editorial.repository.ts`, `src/services/editorial-cms.service.ts`, `/admin/editorial`, `/guides`, `/guides/[slug]`) with scheduled publishing, author metadata, SEO fields, related product cross-links, and 6 starter guides
 - [x] Phase 09 unit (`tests/unit/seo-and-editorial.test.ts`), route/API integration (`tests/integration/editorial-and-seo-routes.test.ts`), DB RLS (`tests/db/supabase-editorial-and-seo.test.ts`), Playwright SEO E2E (`tests/e2e/seo-and-editorial.spec.ts`), and [Technical SEO, Editorial CMS & Search Console Guide](operations/seo-and-editorial-guide.md)
+
+## Phase 10 Exit Checklist (Analytics & Monetization)
+
+- [x] Centralized typed Google Analytics 4 event utility (`src/lib/analytics/events.ts`, `tracker.ts`, `AnalyticsProvider`) covering all 12 required events (`page_view`, `view_item_list`, `select_item`, `view_item`, `search`, `add_to_wishlist`, `remove_from_wishlist`, `sign_up`, `login`, `comparison_created`, `outbound_affiliate_click`, `notification_opt_in`) with PII scrubbing, duplicate suppression, and strict Consent Mode v2 gating
+- [x] UTM & channel attribution engine (`src/lib/analytics/attribution.ts`) plus extended `/go/[offerId]` click recording (`category_id`, `source_page`, `utm_*`, `acquisition_channel`, `attribution_id`, consent-aware `session_hash`), 5s redirect duplicate suppression, and non-duplicating `affid`/`affExtParam1` URL preservation
+- [x] PostgreSQL migration `20261218001300_analytics_attribution_monetization.sql` adding `analytics_visit_events`, `monetization_settings`, surface-constrained `ad_slots`, sponsored banner/collection/article metadata, `affiliate_conversions` order reconciliation ledger, and `public.get_admin_phase10_analytics_report(days_back)` RPC
+- [x] Expanded `/admin/analytics` dashboard (daily/returning visitors, product views, popular categories, top brands, top products, saved deals, searches, outbound clicks, real CTR%, notification engagement, marketplace/category/product/channel/campaign reporting, and reconciled conversions) plus `/admin/monetization` CMS (`/api/admin/monetization`)
+- [x] Consent-gated & admin-controlled `<AdSlot>` (`src/components/monetization/ad-slot.tsx`) restricted to `HOME_INLINE`, `CATEGORY_INLINE`, and `EDITORIAL_INLINE`, `<SponsoredBadge>`, `<AffiliateDisclosureBanner>`, and dedicated `/affiliate-disclosure`, `/privacy`, `/terms`, `/cookies`, `/contact` pages
+- [x] Phase 10 unit (`tests/unit/analytics-and-monetization.test.ts`), route/API integration (`tests/integration/analytics-and-monetization-routes.test.ts`), live Supabase DB/RLS (`tests/db/supabase-analytics-and-monetization.test.ts`), Playwright E2E (`tests/e2e/analytics-and-monetization.spec.ts`), and [Analytics, Attribution & Monetization Guide](operations/analytics-attribution-monetization.md)

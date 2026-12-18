@@ -3,10 +3,19 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getPublicEnv } from "@/config/env.public";
 import { getServerEnv } from "@/config/env.server";
+import {
+  ACQUISITION_CHANNELS,
+  buildAttributedDestinationUrl,
+  type AcquisitionChannel,
+} from "@/lib/analytics/attribution";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-admin";
 import { uuidSchema } from "@/lib/validation/database.schema";
 import { offerRepository } from "@/repositories";
 import { logger } from "@/services/logger.service";
+
+const RECENT_REDIRECT_CACHE = new Map<string, number>();
+const DUPLICATE_CLICK_COOLDOWN_MS = 5000;
+const MAX_REDIRECT_CACHE = 400;
 
 export type OutboundResolutionResult =
   | {
@@ -89,11 +98,82 @@ function sanitizeReferrerPath(rawReferer: string | null | undefined): string | n
   }
 }
 
+function parseRedirectAttributionQuery(requestUrl: string | null | undefined): {
+  sourcePage: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  acquisitionChannel: AcquisitionChannel;
+  attributionId: string | null;
+} {
+  const defaults = {
+    sourcePage: null,
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
+    utmContent: null,
+    acquisitionChannel: "direct" as AcquisitionChannel,
+    attributionId: null,
+  };
+  if (!requestUrl) {
+    return defaults;
+  }
+
+  try {
+    const parsed = new URL(requestUrl);
+    const sp = parsed.searchParams;
+    const rawSrc = sp.get("src")?.trim() ?? "";
+    const sourcePage = rawSrc.startsWith("/") ? rawSrc.slice(0, 240) : null;
+    const chRaw = sp.get("ch")?.trim() ?? "";
+    const acquisitionChannel = (ACQUISITION_CHANNELS as readonly string[]).includes(
+      chRaw,
+    )
+      ? (chRaw as AcquisitionChannel)
+      : "direct";
+
+    return {
+      sourcePage,
+      utmSource: sp.get("utm_source")?.trim().slice(0, 100) || null,
+      utmMedium: sp.get("utm_medium")?.trim().slice(0, 100) || null,
+      utmCampaign: sp.get("utm_campaign")?.trim().slice(0, 120) || null,
+      utmContent: sp.get("utm_content")?.trim().slice(0, 120) || null,
+      acquisitionChannel,
+      attributionId: sp.get("aid")?.trim().slice(0, 64) || null,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function shouldRecordOutboundClickOnce(
+  dedupeKey: string | null,
+  nowMs: number,
+): boolean {
+  if (!dedupeKey) {
+    return true;
+  }
+  const previous = RECENT_REDIRECT_CACHE.get(dedupeKey);
+  if (previous !== undefined && nowMs - previous < DUPLICATE_CLICK_COOLDOWN_MS) {
+    return false;
+  }
+  if (RECENT_REDIRECT_CACHE.size >= MAX_REDIRECT_CACHE) {
+    const oldest = RECENT_REDIRECT_CACHE.keys().next().value;
+    if (oldest !== undefined) {
+      RECENT_REDIRECT_CACHE.delete(oldest);
+    }
+  }
+  RECENT_REDIRECT_CACHE.set(dedupeKey, nowMs);
+  return true;
+}
+
 export async function resolveAndTrackOutboundOffer(params: {
   offerId: string;
   userId?: string | null;
   referrer?: string | null;
+  requestUrl?: string | null;
   clientKey?: string | null;
+  consentGranted?: boolean;
   nowMs?: number;
 }): Promise<OutboundResolutionResult> {
   const validOfferId = uuidSchema.safeParse(params.offerId);
@@ -176,18 +256,47 @@ export async function resolveAndTrackOutboundOffer(params: {
     };
   }
 
-  await offerRepository.recordOutboundClick(adminClient, {
-    userId: params.userId ?? null,
-    productId: product.id,
-    offerId: offer.id,
-    marketplaceId: marketplace.id,
-    sessionHash: buildAnonymousSessionHash(params.clientKey),
-    referrerPath: sanitizeReferrerPath(params.referrer),
+  const sanitizedReferrer = sanitizeReferrerPath(params.referrer);
+  const queryAttr = parseRedirectAttributionQuery(params.requestUrl);
+  const consentGranted = Boolean(params.consentGranted);
+  const sessionHash = consentGranted
+    ? buildAnonymousSessionHash(params.clientKey)
+    : null;
+  const dedupeKey = sessionHash
+    ? `${sessionHash}:${offer.id}`
+    : params.userId
+      ? `${params.userId}:${offer.id}`
+      : null;
+
+  if (shouldRecordOutboundClickOnce(dedupeKey, nowMs)) {
+    await offerRepository.recordOutboundClick(adminClient, {
+      userId: params.userId ?? null,
+      productId: product.id,
+      offerId: offer.id,
+      marketplaceId: marketplace.id,
+      categoryId: product.category_id,
+      sessionHash,
+      referrerPath: sanitizedReferrer,
+      sourcePage: queryAttr.sourcePage ?? sanitizedReferrer,
+      utmSource: queryAttr.utmSource,
+      utmMedium: queryAttr.utmMedium,
+      utmCampaign: queryAttr.utmCampaign,
+      utmContent: queryAttr.utmContent,
+      acquisitionChannel: queryAttr.acquisitionChannel,
+      attributionId: queryAttr.attributionId,
+      consentGranted,
+    });
+  }
+
+  const destinationUrl = buildAttributedDestinationUrl({
+    destinationUrl: offer.affiliate_url,
+    marketplaceCode: marketplace.code,
+    attributionId: queryAttr.attributionId,
   });
 
   return {
     status: "REDIRECT",
-    destinationUrl: offer.affiliate_url,
+    destinationUrl,
     offerId: offer.id,
     productId: product.id,
     marketplaceName: marketplace.name,

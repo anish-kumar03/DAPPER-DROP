@@ -220,8 +220,102 @@ export const adminDashboardMetricsSchema = z.object({
   ),
 });
 
+export const adminPhase10AnalyticsReportSchema = z.object({
+  windowDays: z.number().int().min(1).max(365),
+  dailyVisitors: z.number().int().nonnegative(),
+  totalUniqueVisitors: z.number().int().nonnegative(),
+  returningVisitors: z.number().int().nonnegative(),
+  totalPageViews: z.number().int().nonnegative(),
+  totalProductViews: z.number().int().nonnegative(),
+  totalSavedDeals: z.number().int().nonnegative(),
+  totalSearches: z.number().int().nonnegative(),
+  totalOutboundClicks: z.number().int().nonnegative(),
+  clickThroughRatePercent: z.coerce.number().nonnegative(),
+  notificationOptInUsers: z.number().int().nonnegative(),
+  notificationsSent: z.number().int().nonnegative(),
+  notificationsRead: z.number().int().nonnegative(),
+  notificationsFailed: z.number().int().nonnegative(),
+  dailyVisitorSeries: z.array(
+    z.object({
+      day: z.string(),
+      unique_visitors: z.number().int().nonnegative(),
+      returning_visitors: z.number().int().nonnegative(),
+      page_views: z.number().int().nonnegative(),
+    }),
+  ),
+  topBrands: z.array(
+    z.object({
+      id: uuidSchema,
+      slug: z.string(),
+      name: z.string(),
+      product_count: z.number().int().nonnegative(),
+      click_count: z.number().int().nonnegative(),
+      save_count: z.number().int().nonnegative(),
+    }),
+  ),
+  topSearches: z.array(
+    z.object({
+      query_text: z.string(),
+      search_count: z.number().int().nonnegative(),
+      avg_results: z.coerce.number().nonnegative().nullable(),
+    }),
+  ),
+  clicksByMarketplace: z.array(
+    z.object({
+      marketplace_id: uuidSchema,
+      marketplace_code: z.string(),
+      marketplace_name: z.string(),
+      click_count: z.number().int().nonnegative(),
+    }),
+  ),
+  clicksByCategory: z.array(
+    z.object({
+      category_id: uuidSchema,
+      category_slug: z.string(),
+      category_name: z.string(),
+      department: z.string(),
+      click_count: z.number().int().nonnegative(),
+    }),
+  ),
+  clicksByProduct: z.array(
+    z.object({
+      product_id: uuidSchema,
+      product_slug: z.string(),
+      product_title: z.string(),
+      click_count: z.number().int().nonnegative(),
+    }),
+  ),
+  clicksByChannel: z.array(
+    z.object({
+      channel: z.string(),
+      click_count: z.number().int().nonnegative(),
+    }),
+  ),
+  campaignPerformance: z.array(
+    z.object({
+      campaign: z.string(),
+      utm_source: z.string(),
+      channel: z.string(),
+      click_count: z.number().int().nonnegative(),
+      conversion_count: z.number().int().nonnegative(),
+      approved_commission_minor: z.coerce.number().nonnegative(),
+    }),
+  ),
+  conversionSummary: z.object({
+    totalReported: z.number().int().nonnegative(),
+    approvedCount: z.number().int().nonnegative(),
+    tentativeCount: z.number().int().nonnegative(),
+    disapprovedCount: z.number().int().nonnegative(),
+    approvedOrderAmountMinor: z.coerce.number().nonnegative(),
+    approvedCommissionMinor: z.coerce.number().nonnegative(),
+  }),
+});
+
 export type AdminProductCmsInput = z.infer<typeof adminProductCmsSchema>;
 export type AdminProductFilterInput = z.infer<typeof adminProductFilterSchema>;
 export type AdminDashboardMetrics = z.infer<typeof adminDashboardMetricsSchema>;
+export type AdminPhase10AnalyticsReport = z.infer<
+  typeof adminPhase10AnalyticsReportSchema
+>;
 export type ProductVariantInput = z.infer<typeof productVariantInputSchema>;
 export type ProductImageInput = z.infer<typeof productImageInputSchema>;

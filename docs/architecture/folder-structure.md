@@ -29,9 +29,12 @@
 ├── src/
 │   ├── app/                       # Next.js App Router pages, metadata icons, layouts, and API routes
 │   │   ├── account/               # Protected 8-section Account Dashboard (profile, saved, recent, activity, notifications, preferences, security, privacy)
-│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, editorial, homepage, integrations, automation, analytics, audit-logs, users)
-│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations, `/api/cron/*`, `/api/notifications/unsubscribe` & `/api/admin/*` endpoints
+│   │   ├── admin/                 # RBAC-protected Admin CMS (overview, products, categories, brands, editorial, homepage, integrations, automation, analytics, monetization, audit-logs, users)
+│   │   ├── affiliate-disclosure/  # Public affiliate relationship & attribution disclosure page
+│   │   ├── api/                   # Health, Auth OTP/challenge/session, Account mutations, `/api/analytics/visit`, `/api/cron/*`, `/api/notifications/unsubscribe` & `/api/admin/*` endpoints
 │   │   ├── auth/callback/         # Server PKCE / token_hash verification callback
+│   │   ├── contact/               # Public support & India Grievance Officer contact page
+│   │   ├── cookies/               # Public Cookie Inventory & interactive Consent Preferences center
 │   │   ├── go/[offerId]/          # Validated click-tracking outbound affiliate redirect handler
 │   │   ├── notifications/unsubscribe/ # Signed one-click email alert opt-out landing route
 │   │   ├── brands/                # Brand directory & clean /brands/[brand] landing pages
@@ -40,6 +43,7 @@
 │   │   ├── guides/                # Editorial buying guides index (/guides) & article detail (/guides/[slug])
 │   │   ├── history/               # Price history & drop tracker UI shell
 │   │   ├── login/ & register/     # Passwordless Email OTP & Indian +91 Mobile OTP forms
+│   │   ├── privacy/ & terms/      # Public Privacy Policy & Terms of Use pages
 │   │   ├── men/                   # Men's hub + department routes + indexable `/men/<dept>/<category>` pages
 │   │   ├── product/[slug]/        # Product detail route with zoom/360/3D gallery, specs, offers, feedback & `/go` CTA
 │   │   ├── saved/                 # Saved Deals watchlist route
@@ -52,7 +56,9 @@
 │   │   ├── twitter-image.tsx      # Twitter card image
 │   │   └── globals.css            # Brand tokens, Inter scale, and Tailwind v4 theme variables
 │   ├── components/
+│   │   ├── analytics/             # ConsentBanner & AnalyticsProvider global client wrapper
 │   │   ├── common/                # BrandLogo, SearchBar, PriceDisplay, DealBadge, RatingDisplay, StockBadge, Breadcrumb, Pagination, ToastProvider, Skeletons, EmptyState, ErrorFallback
+│   │   ├── monetization/          # Surface-guarded AdSlot, SponsoredBadge & AffiliateDisclosureBanner
 │   │   ├── seo/                   # Safe JSON-LD script renderer component (JsonLd)
 │   │   └── ui/                    # shadcn/ui + Radix primitives (Button, Card, Badge, Input, Modal, Drawer)
 │   ├── config/                    # Site metadata, theme tokens, navigation taxonomy, editable homepage config, env loaders
@@ -67,8 +73,11 @@
 │   │   └── saved/                 # SavedDealsProvider (useSyncExternalStore) and SavedDealsClient
 │   ├── hooks/                     # Reusable Client Component React hooks
 │   ├── lib/
+│   │   ├── analytics/             # Typed 12-event GA4 validator, Consent Mode v2 state, EventDeduplicator & UTM/affiliate attribution
 │   │   ├── auth/                  # Session DAL (session.ts), cron Bearer validator (cron.ts), cookies, RBAC (roles.ts), HTTP mappers
 │   │   ├── db/                    # Supabase browser, SSR server, and admin clients + DB types
+│   │   ├── monetization/          # AdSense surface allowlist guards & sponsored disclosure formatters
+│   │   ├── seo/                   # Canonical metadata, Schema.org JSON-LD builders & crawlable sitemap generator
 │   │   ├── utils.ts               # shadcn cn utility re-export
 │   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
 │   ├── providers/

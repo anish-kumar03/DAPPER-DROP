@@ -122,8 +122,13 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/api/health" className="hover:text-foreground">
-                  System Health
+                <Link href="/affiliate-disclosure" className="hover:text-foreground">
+                  Affiliate Disclosure
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-foreground">
+                  Contact &amp; Grievance
                 </Link>
               </li>
             </ul>
@@ -131,8 +136,30 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>Dapper Drop • https://dapperdrop.online • {siteConfig.phase}</p>
-          <p>No internal checkout cart — Save Deals or visit partner retailers.</p>
+          <p>Dapper Drop • https://dapperdrop.online</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground hover:underline">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground hover:underline">
+              Terms of Use
+            </Link>
+            <Link href="/cookies" className="hover:text-foreground hover:underline">
+              Cookie Preferences
+            </Link>
+            <Link
+              href="/affiliate-disclosure"
+              className="hover:text-foreground hover:underline"
+            >
+              Affiliate Disclosure
+            </Link>
+            <Link href="/contact" className="hover:text-foreground hover:underline">
+              Contact
+            </Link>
+            <Link href="/api/health" className="hover:text-foreground hover:underline">
+              Health
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

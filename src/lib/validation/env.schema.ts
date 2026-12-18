@@ -26,6 +26,36 @@ const ga4MeasurementIdSchema = z.preprocess(
     .optional(),
 );
 
+const adsenseClientIdSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z
+    .string()
+    .trim()
+    .regex(
+      /^ca-pub-\d{10,20}$/,
+      "Must be a valid Google AdSense Publisher ID (ca-pub-XXXXXXXXXXXXXXXX).",
+    )
+    .optional(),
+);
+
+const googleAdsIdSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z
+    .string()
+    .trim()
+    .regex(/^AW-\d{6,16}$/, "Must be a valid Google Ads ID (AW-XXXXXXXXXX).")
+    .optional(),
+);
+
+const metaPixelIdSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z
+    .string()
+    .trim()
+    .regex(/^\d{8,22}$/, "Must be a numeric Meta Pixel dataset ID.")
+    .optional(),
+);
+
 const booleanStringSchema = z
   .enum(["true", "false"])
   .transform((value) => value === "true");
@@ -38,6 +68,9 @@ export const strictPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().trim().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: nonEmptyTrimmed.min(20),
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+  NEXT_PUBLIC_ADSENSE_CLIENT_ID: adsenseClientIdSchema,
+  NEXT_PUBLIC_GOOGLE_ADS_ID: googleAdsIdSchema,
+  NEXT_PUBLIC_META_PIXEL_ID: metaPixelIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
 });
@@ -54,6 +87,9 @@ export const bootPublicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GA4_MEASUREMENT_ID: ga4MeasurementIdSchema,
+  NEXT_PUBLIC_ADSENSE_CLIENT_ID: adsenseClientIdSchema,
+  NEXT_PUBLIC_GOOGLE_ADS_ID: googleAdsIdSchema,
+  NEXT_PUBLIC_META_PIXEL_ID: metaPixelIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
 });

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/common/breadcrumb";
 import { Pagination } from "@/components/common/pagination";
+import { AdSlot } from "@/components/monetization/ad-slot";
+import { AffiliateDisclosureBanner } from "@/components/monetization/affiliate-disclosure-banner";
 import { JsonLd } from "@/components/seo/json-ld";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
 import {
@@ -23,6 +25,7 @@ import {
   getPopularSearches,
   searchStorefrontCatalog,
 } from "@/services/discovery.service";
+import { getPublicMonetizationConfig } from "@/services/monetization.service";
 import type { StorefrontDepartment } from "@/types/domain";
 
 interface CatalogBrowseViewProps {
@@ -64,12 +67,15 @@ export async function CatalogBrowseView({
   };
 
   const session = recordSearchHistory ? await getOptionalAuthContext() : null;
-  const [searchResponse, popularTerms] = await Promise.all([
+  const [searchResponse, popularTerms, monetization] = await Promise.all([
     searchStorefrontCatalog(toDiscoverySearchQuery(parsed, 12), {
       recordHistoryUserId: session?.userId ?? null,
     }),
     showPopularSearches ? getPopularSearches(6) : Promise.resolve([]),
+    getPublicMonetizationConfig(),
   ]);
+  const categoryAdSlot =
+    monetization.slots.find((s) => s.placementSurface === "CATEGORY_INLINE") ?? null;
 
   const activeCategoryGroup = department
     ? STOREFRONT_CATEGORIES.find((group) => group.slug === department)
@@ -237,6 +243,21 @@ export async function CatalogBrowseView({
             basePath={basePath}
             queryParams={querySummary}
           />
+
+          <AffiliateDisclosureBanner compact />
+
+          {emitSeoSchemas && categoryAdSlot ? (
+            <AdSlot
+              surface="CATEGORY_INLINE"
+              settingsEnabled={monetization.adsenseEnabled}
+              slotEnabled={categoryAdSlot.isEnabled}
+              publisherId={monetization.adsensePublisherId}
+              adsenseSlotId={categoryAdSlot.adsenseSlotId}
+              adFormat={categoryAdSlot.adFormat}
+              minHeightPx={categoryAdSlot.minHeightPx}
+              slotLabel={categoryAdSlot.name}
+            />
+          ) : null}
         </div>
       </div>
     </div>

@@ -28,6 +28,7 @@ export interface OutboundOfferJoin extends ProductOfferRow {
     id: string;
     slug: string;
     title: string;
+    category_id: string | null;
     publishing_status: Enums<"publishing_status">;
     is_demo: boolean;
   } | null;
@@ -90,7 +91,7 @@ export async function getOfferForOutboundRedirect(
     .select(
       `
       *,
-      product:products(id, slug, title, publishing_status, is_demo),
+      product:products(id, slug, title, category_id, publishing_status, is_demo),
       marketplace:marketplaces(id, code, name, base_url, is_active, allowed_redirect_hosts)
     `,
     )
@@ -253,8 +254,18 @@ export async function recordOutboundClick(
     productId: string;
     offerId: string;
     marketplaceId: string;
+    categoryId?: string | null;
     sessionHash?: string | null;
     referrerPath?: string | null;
+    sourcePage?: string | null;
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+    utmContent?: string | null;
+    acquisitionChannel?:
+      "organic_search" | "paid_search" | "social_media" | "direct" | "referral";
+    attributionId?: string | null;
+    consentGranted?: boolean;
   },
 ): Promise<OutboundClickRow> {
   const { data, error } = await client
@@ -264,8 +275,19 @@ export async function recordOutboundClick(
       product_id: parseWithSchema(uuidSchema, params.productId),
       offer_id: parseWithSchema(uuidSchema, params.offerId),
       marketplace_id: parseWithSchema(uuidSchema, params.marketplaceId),
+      category_id: params.categoryId
+        ? parseWithSchema(uuidSchema, params.categoryId)
+        : null,
       session_hash: params.sessionHash ?? null,
       referrer_path: params.referrerPath?.slice(0, 240) ?? null,
+      source_page: params.sourcePage?.slice(0, 240) ?? null,
+      utm_source: params.utmSource?.slice(0, 100) ?? null,
+      utm_medium: params.utmMedium?.slice(0, 100) ?? null,
+      utm_campaign: params.utmCampaign?.slice(0, 120) ?? null,
+      utm_content: params.utmContent?.slice(0, 120) ?? null,
+      acquisition_channel: params.acquisitionChannel ?? "direct",
+      attribution_id: params.attributionId?.slice(0, 64) ?? null,
+      consent_granted: Boolean(params.consentGranted),
     })
     .select("*")
     .single();

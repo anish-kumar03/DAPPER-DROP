@@ -91,6 +91,11 @@ export function buildSitemapEntries(params: {
   register("/brands", { changeFrequency: "weekly", priority: 0.8 });
   register("/guides", { changeFrequency: "weekly", priority: 0.85 });
   register("/history", { changeFrequency: "daily", priority: 0.65 });
+  register("/affiliate-disclosure", { changeFrequency: "monthly", priority: 0.5 });
+  register("/privacy", { changeFrequency: "monthly", priority: 0.5 });
+  register("/terms", { changeFrequency: "monthly", priority: 0.5 });
+  register("/cookies", { changeFrequency: "monthly", priority: 0.4 });
+  register("/contact", { changeFrequency: "monthly", priority: 0.5 });
 
   // Clean departments + 34 indexable subcategories
   for (const group of STOREFRONT_CATEGORIES) {

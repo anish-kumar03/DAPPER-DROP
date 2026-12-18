@@ -281,6 +281,9 @@ export async function quickUpdateAdminArticleStatusWithAudit(params: {
           ? existing.related_department
           : null,
       isFeatured: existing.is_featured,
+      isSponsored: existing.is_sponsored,
+      sponsorName: existing.sponsor_name,
+      sponsorshipDisclosure: existing.sponsorship_disclosure,
       publishingStatus: input.publishingStatus,
       publishedAt:
         input.publishingStatus === "PUBLISHED"

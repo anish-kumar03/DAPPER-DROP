@@ -18,6 +18,7 @@ import { ProductDetailSkeleton } from "@/components/common/skeletons";
 import { StockBadge } from "@/components/common/stock-badge";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
+import { TrackedOutboundLink } from "@/features/analytics/components/tracked-outbound-link";
 import { ProductFeedbackSection } from "@/features/catalog/components/product-feedback-section";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductGrid } from "@/features/catalog/components/product-grid";
@@ -28,6 +29,10 @@ import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
 import { formatAdminTimestamp } from "@/features/admin/utils/formatters";
 import { classifyDealLabels } from "@/features/deals/utils/deal-classification";
 import { summarizePriceHistory } from "@/features/deals/utils/price-history-analysis";
+import {
+  minorUnitsToDecimalPrice,
+  type AnalyticsProductItem,
+} from "@/lib/analytics/events";
 import { NOINDEX_NOFOLLOW_ROBOTS, buildPublicPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
@@ -110,6 +115,19 @@ async function ProductDetailContent({ slug }: { slug: string }) {
     { label: item.title },
   ];
 
+  const primarySaleDecimal = minorUnitsToDecimalPrice(
+    primaryOffer?.sellingPriceMinor ?? item.salePriceMinor,
+  );
+  const analyticsItem: AnalyticsProductItem = {
+    item_id: item.id,
+    item_name: item.title,
+    item_brand: item.brand,
+    item_category: item.categoryName,
+    price: primarySaleDecimal,
+    currency: item.currency,
+    quantity: 1,
+  };
+
   return (
     <div className="dd-container space-y-12 py-8">
       <JsonLd
@@ -118,7 +136,13 @@ async function ProductDetailContent({ slug }: { slug: string }) {
           buildProductStructuredData(detail),
         ]}
       />
-      <RecentlyViewedTracker productId={item.id} slug={item.slug} />
+      <RecentlyViewedTracker
+        productId={item.id}
+        slug={item.slug}
+        analyticsItem={analyticsItem}
+        valueDecimal={primarySaleDecimal}
+        currency={item.currency}
+      />
 
       <Breadcrumb items={breadcrumbs} />
 
@@ -230,10 +254,18 @@ async function ProductDetailContent({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {primaryCtaHref ? (
               <Button asChild className="flex-1 sm:min-w-[220px] sm:flex-none">
-                <a
-                  href={primaryCtaHref}
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
+                <TrackedOutboundLink
+                  baseHref={primaryCtaHref}
+                  offerId={primaryOffer?.offerId ?? item.id}
+                  productId={item.id}
+                  productName={item.title}
+                  marketplace={
+                    primaryOffer?.marketplaceName ?? item.marketplaceName ?? "Retailer"
+                  }
+                  category={item.categoryName}
+                  currency={item.currency}
+                  valueDecimal={primarySaleDecimal}
+                  isFixture={item.isFixture}
                 >
                   <span>
                     {item.isFixture
@@ -241,7 +273,7 @@ async function ProductDetailContent({ slug }: { slug: string }) {
                       : `Buy on ${primaryOffer?.marketplaceName ?? "Retailer"}`}
                   </span>
                   <ExternalLink className="size-4" aria-hidden="true" />
-                </a>
+                </TrackedOutboundLink>
               </Button>
             ) : (
               <Button type="button" disabled variant="outline">
@@ -253,6 +285,8 @@ async function ProductDetailContent({ slug }: { slug: string }) {
               productId={item.id}
               productTitle={item.title}
               offerId={primaryOffer?.offerId ?? null}
+              analyticsItem={analyticsItem}
+              valueDecimal={primarySaleDecimal}
               size="md"
             />
 
@@ -265,15 +299,27 @@ async function ProductDetailContent({ slug }: { slug: string }) {
           </div>
 
           <div className="rounded-xl border border-[#8FC9F4]/50 bg-[#EAF5FF]/60 p-4 text-xs text-[#172B40]">
-            <p className="font-semibold">External Purchase & Redirect Disclosure</p>
+            <p className="font-semibold">
+              Affiliate &amp; External Purchase Disclosure
+            </p>
             <p className="mt-1 text-[#4E6075]">
-              Dapper Drop does not process payments or operate an internal checkout.
-              Clicking &ldquo;Buy&rdquo; safely routes you via{" "}
+              <span className="font-medium text-[#172B40]">
+                External Purchase &amp; Redirect Disclosure:
+              </span>{" "}
+              Dapper Drop participates in approved retailer affiliate programs and may
+              earn a qualifying commission when you buy via partner links at no added
+              cost to you. Clicking &ldquo;Buy&rdquo; safely routes via{" "}
               <code className="rounded bg-white px-1 py-0.5 text-[11px]">
                 /go/[offerId]
               </code>{" "}
-              to the verified partner retailer to complete your purchase directly on
-              their platform.
+              to the partner storefront.{" "}
+              <Link
+                href="/affiliate-disclosure"
+                className="font-semibold text-[#172B40] underline"
+              >
+                Read Affiliate Disclosure
+              </Link>
+              .
             </p>
           </div>
         </div>
@@ -368,18 +414,26 @@ async function ProductDetailContent({ slug }: { slug: string }) {
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <Button asChild size="sm" variant="outline">
-                        <a
-                          href={
+                        <TrackedOutboundLink
+                          baseHref={
                             item.isFixture
                               ? item.externalFallbackUrl
                               : `/go/${encodeURIComponent(offer.offerId)}`
                           }
-                          target="_blank"
-                          rel="noopener noreferrer sponsored"
+                          offerId={offer.offerId}
+                          productId={item.id}
+                          productName={item.title}
+                          marketplace={offer.marketplaceName}
+                          category={item.categoryName}
+                          currency={offer.currency}
+                          valueDecimal={minorUnitsToDecimalPrice(
+                            offer.sellingPriceMinor,
+                          )}
+                          isFixture={item.isFixture}
                         >
                           Buy on {offer.marketplaceName}
                           <ExternalLink className="size-3" aria-hidden="true" />
-                        </a>
+                        </TrackedOutboundLink>
                       </Button>
                     </td>
                   </tr>

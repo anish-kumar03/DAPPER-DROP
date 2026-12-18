@@ -66,6 +66,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      ad_slots: {
+        Row: {
+          ad_format: string;
+          adsense_slot_id: string | null;
+          created_at: string;
+          id: string;
+          is_enabled: boolean;
+          min_height_px: number;
+          name: string;
+          placement_surface: string;
+          slot_key: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ad_format?: string;
+          adsense_slot_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_enabled?: boolean;
+          min_height_px?: number;
+          name: string;
+          placement_surface: string;
+          slot_key: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          ad_format?: string;
+          adsense_slot_id?: string | null;
+          created_at?: string;
+          id?: string;
+          is_enabled?: boolean;
+          min_height_px?: number;
+          name?: string;
+          placement_surface?: string;
+          slot_key?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       admin_audit_logs: {
         Row: {
           action: string;
@@ -97,6 +140,142 @@ export type Database = {
           id?: string;
           payload?: NonNullable<Json>;
           status?: string;
+        };
+        Relationships: [];
+      };
+      affiliate_conversions: {
+        Row: {
+          commission_minor: number | null;
+          conversion_status: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          external_order_ref: string;
+          external_product_id: string | null;
+          id: string;
+          marketplace_id: string;
+          offer_id: string | null;
+          order_amount_minor: number | null;
+          outbound_click_id: string | null;
+          product_id: string | null;
+          reconciled_at: string | null;
+          reconciliation_notes: string | null;
+          reported_at: string;
+          updated_at: string;
+          utm_campaign: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          commission_minor?: number | null;
+          conversion_status?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          external_order_ref: string;
+          external_product_id?: string | null;
+          id?: string;
+          marketplace_id: string;
+          offer_id?: string | null;
+          order_amount_minor?: number | null;
+          outbound_click_id?: string | null;
+          product_id?: string | null;
+          reconciled_at?: string | null;
+          reconciliation_notes?: string | null;
+          reported_at?: string;
+          updated_at?: string;
+          utm_campaign?: string | null;
+        };
+        Update: {
+          commission_minor?: number | null;
+          conversion_status?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          external_order_ref?: string;
+          external_product_id?: string | null;
+          id?: string;
+          marketplace_id?: string;
+          offer_id?: string | null;
+          order_amount_minor?: number | null;
+          outbound_click_id?: string | null;
+          product_id?: string | null;
+          reconciled_at?: string | null;
+          reconciliation_notes?: string | null;
+          reported_at?: string;
+          updated_at?: string;
+          utm_campaign?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_conversions_marketplace_id_fkey";
+            columns: ["marketplace_id"];
+            isOneToOne: false;
+            referencedRelation: "marketplaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_conversions_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "product_offers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_conversions_outbound_click_id_fkey";
+            columns: ["outbound_click_id"];
+            isOneToOne: false;
+            referencedRelation: "outbound_clicks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_conversions_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      analytics_visit_events: {
+        Row: {
+          acquisition_channel: string;
+          consent_granted: boolean;
+          id: string;
+          is_returning: boolean;
+          page_path: string;
+          user_id: string | null;
+          utm_campaign: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
+          visited_at: string;
+          visitor_token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acquisition_channel?: string;
+          consent_granted?: boolean;
+          id?: string;
+          is_returning?: boolean;
+          page_path: string;
+          user_id?: string | null;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          visited_at?: string;
+          visitor_token_hash: string;
+        };
+        Update: {
+          acquisition_channel?: string;
+          consent_granted?: boolean;
+          id?: string;
+          is_returning?: boolean;
+          page_path?: string;
+          user_id?: string | null;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
+          visited_at?: string;
+          visitor_token_hash?: string;
         };
         Relationships: [];
       };
@@ -188,6 +367,7 @@ export type Database = {
           external_cover_url: string | null;
           id: string;
           is_featured: boolean;
+          is_sponsored: boolean;
           published_at: string | null;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
           reading_time_minutes: number;
@@ -196,6 +376,8 @@ export type Database = {
           seo_description: string | null;
           seo_title: string | null;
           slug: string;
+          sponsor_name: string | null;
+          sponsorship_disclosure: string | null;
           title: string;
           updated_at: string;
         };
@@ -216,6 +398,7 @@ export type Database = {
           external_cover_url?: string | null;
           id?: string;
           is_featured?: boolean;
+          is_sponsored?: boolean;
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           reading_time_minutes?: number;
@@ -224,6 +407,8 @@ export type Database = {
           seo_description?: string | null;
           seo_title?: string | null;
           slug: string;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -243,6 +428,7 @@ export type Database = {
           external_cover_url?: string | null;
           id?: string;
           is_featured?: boolean;
+          is_sponsored?: boolean;
           published_at?: string | null;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           reading_time_minutes?: number;
@@ -251,6 +437,8 @@ export type Database = {
           seo_description?: string | null;
           seo_title?: string | null;
           slug?: string;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -321,16 +509,20 @@ export type Database = {
       };
       banners: {
         Row: {
+          campaign_code: string | null;
           created_at: string;
           created_by: string | null;
           cta_href: string | null;
           cta_label: string | null;
           ends_at: string | null;
           id: string;
+          is_sponsored: boolean;
           placement: string;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
           slug: string;
           sort_order: number;
+          sponsor_name: string | null;
+          sponsorship_disclosure: string | null;
           starts_at: string | null;
           storage_bucket: string | null;
           storage_path: string | null;
@@ -340,16 +532,20 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          campaign_code?: string | null;
           created_at?: string;
           created_by?: string | null;
           cta_href?: string | null;
           cta_label?: string | null;
           ends_at?: string | null;
           id?: string;
+          is_sponsored?: boolean;
           placement?: string;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           slug: string;
           sort_order?: number;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           starts_at?: string | null;
           storage_bucket?: string | null;
           storage_path?: string | null;
@@ -358,16 +554,20 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          campaign_code?: string | null;
           created_at?: string;
           created_by?: string | null;
           cta_href?: string | null;
           cta_label?: string | null;
           ends_at?: string | null;
           id?: string;
+          is_sponsored?: boolean;
           placement?: string;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           slug?: string;
           sort_order?: number;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           starts_at?: string | null;
           storage_bucket?: string | null;
           storage_path?: string | null;
@@ -594,9 +794,12 @@ export type Database = {
           description: string | null;
           eyebrow: string | null;
           id: string;
+          is_sponsored: boolean;
           publishing_status: Database["public"]["Enums"]["publishing_status"];
           slug: string;
           sort_order: number;
+          sponsor_name: string | null;
+          sponsorship_disclosure: string | null;
           title: string;
           updated_at: string;
         };
@@ -610,9 +813,12 @@ export type Database = {
           description?: string | null;
           eyebrow?: string | null;
           id?: string;
+          is_sponsored?: boolean;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           slug: string;
           sort_order?: number;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -625,9 +831,12 @@ export type Database = {
           description?: string | null;
           eyebrow?: string | null;
           id?: string;
+          is_sponsored?: boolean;
           publishing_status?: Database["public"]["Enums"]["publishing_status"];
           slug?: string;
           sort_order?: number;
+          sponsor_name?: string | null;
+          sponsorship_disclosure?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -973,6 +1182,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      monetization_settings: {
+        Row: {
+          ads_txt_publisher_line: string | null;
+          adsense_enabled: boolean;
+          adsense_publisher_id: string | null;
+          default_affiliate_disclosure: string;
+          id: string;
+          sponsored_placements_enabled: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ads_txt_publisher_line?: string | null;
+          adsense_enabled?: boolean;
+          adsense_publisher_id?: string | null;
+          default_affiliate_disclosure?: string;
+          id?: string;
+          sponsored_placements_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          ads_txt_publisher_line?: string | null;
+          adsense_enabled?: boolean;
+          adsense_publisher_id?: string | null;
+          default_affiliate_disclosure?: string;
+          id?: string;
+          sponsored_placements_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       notifications: {
         Row: {
           attempt_count: number;
@@ -1100,37 +1343,71 @@ export type Database = {
       };
       outbound_clicks: {
         Row: {
+          acquisition_channel: string;
+          attribution_id: string | null;
+          category_id: string | null;
           clicked_at: string;
+          consent_granted: boolean;
           id: string;
           marketplace_id: string;
           offer_id: string;
           product_id: string;
           referrer_path: string | null;
           session_hash: string | null;
+          source_page: string | null;
           user_id: string | null;
+          utm_campaign: string | null;
+          utm_content: string | null;
+          utm_medium: string | null;
+          utm_source: string | null;
         };
         ComputedFields: never;
         Insert: {
+          acquisition_channel?: string;
+          attribution_id?: string | null;
+          category_id?: string | null;
           clicked_at?: string;
+          consent_granted?: boolean;
           id?: string;
           marketplace_id: string;
           offer_id: string;
           product_id: string;
           referrer_path?: string | null;
           session_hash?: string | null;
+          source_page?: string | null;
           user_id?: string | null;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
         };
         Update: {
+          acquisition_channel?: string;
+          attribution_id?: string | null;
+          category_id?: string | null;
           clicked_at?: string;
+          consent_granted?: boolean;
           id?: string;
           marketplace_id?: string;
           offer_id?: string;
           product_id?: string;
           referrer_path?: string | null;
           session_hash?: string | null;
+          source_page?: string | null;
           user_id?: string | null;
+          utm_campaign?: string | null;
+          utm_content?: string | null;
+          utm_medium?: string | null;
+          utm_source?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "outbound_clicks_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "outbound_clicks_marketplace_id_fkey";
             columns: ["marketplace_id"];
@@ -2113,6 +2390,10 @@ export type Database = {
     Functions: {
       get_admin_automation_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       get_admin_dashboard_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_admin_phase10_analytics_report: {
+        Args: { days_back?: number };
+        Returns: Json;
+      };
       get_popular_search_terms: {
         Args: { max_count?: number };
         Returns: {

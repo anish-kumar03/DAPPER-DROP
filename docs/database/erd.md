@@ -48,6 +48,10 @@ erDiagram
     PRODUCTS ||--o{ PRODUCT_VIEW_EVENTS : "viewed"
     PRODUCTS ||--o{ OUTBOUND_CLICKS : "attributed"
     PRODUCT_OFFERS ||--o{ OUTBOUND_CLICKS : "target offer"
+    CATEGORIES ||--o{ OUTBOUND_CLICKS : "category attribution"
+    MARKETPLACES ||--o{ AFFILIATE_CONVERSIONS : "reports"
+    PRODUCT_OFFERS ||--o{ AFFILIATE_CONVERSIONS : "matches"
+    OUTBOUND_CLICKS ||--o{ AFFILIATE_CONVERSIONS : "reconciles"
 
     ARTICLE_CATEGORIES ||--o{ ARTICLES : "groups"
     ARTICLES ||--o{ ARTICLE_RELATED_PRODUCTS : "references"

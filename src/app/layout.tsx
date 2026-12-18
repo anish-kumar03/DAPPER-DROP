@@ -1,6 +1,7 @@
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { Geist_Mono, Inter } from "next/font/google";
+import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { ToastProvider } from "@/components/common/toast-provider";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -36,6 +37,14 @@ function resolveMetadataBase(): URL {
 function resolveGoogleVerificationToken(): string | undefined {
   try {
     return getPublicEnv().NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveGa4MeasurementId(): string | undefined {
+  try {
+    return getPublicEnv().NEXT_PUBLIC_GA4_MEASUREMENT_ID;
   } catch {
     return undefined;
   }
@@ -89,6 +98,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const siteOrigin = resolveSiteOrigin();
+  const ga4MeasurementId = resolveGa4MeasurementId();
   return (
     <html
       lang="en"
@@ -113,6 +123,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             </main>
             <SiteFooter />
             <MobileBottomNav />
+            <Suspense fallback={null}>
+              <AnalyticsProvider ga4MeasurementId={ga4MeasurementId} />
+            </Suspense>
           </ToastProvider>
         </SavedDealsProvider>
       </body>

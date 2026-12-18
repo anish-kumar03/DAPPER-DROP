@@ -6,10 +6,16 @@ import { PriceDisplay } from "@/components/common/price-display";
 import { RatingDisplay } from "@/components/common/rating-display";
 import { StockBadge } from "@/components/common/stock-badge";
 import { Button } from "@/components/ui/button";
+import { TrackedOutboundLink } from "@/features/analytics/components/tracked-outbound-link";
+import { TrackedProductLink } from "@/features/analytics/components/tracked-product-link";
 import { FixtureProductArtwork } from "@/features/catalog/components/fixture-product-artwork";
 import { SaveDealButton } from "@/features/catalog/components/save-deal-button";
 import { fixtureToDiscoveryItem } from "@/features/catalog/utils/catalog-query";
 import { classifyDealLabels } from "@/features/deals/utils/deal-classification";
+import {
+  minorUnitsToDecimalPrice,
+  toAnalyticsProductItem,
+} from "@/lib/analytics/events";
 import type { DiscoveryCatalogItem } from "@/providers/search/search-provider";
 import type { CatalogProductFixture } from "@/types/domain";
 
@@ -24,10 +30,18 @@ function normalizeCardItem(product: StorefrontProductCardModel): DiscoveryCatalo
 
 interface ProductCardProps {
   product: StorefrontProductCardModel;
+  listId?: string;
+  listName?: string;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({
+  product,
+  listId = "storefront-catalog",
+  listName = "Storefront Catalog",
+}: ProductCardProps) {
   const item = normalizeCardItem(product);
+  const analyticsItem = toAnalyticsProductItem(item, undefined, listId, listName);
+  const priceDecimal = minorUnitsToDecimalPrice(item.salePriceMinor);
   const externalHref =
     !item.isFixture && item.primaryOfferId
       ? `/go/${encodeURIComponent(item.primaryOfferId)}`
@@ -55,8 +69,11 @@ export function ProductCard({ product }: ProductCardProps) {
     <article className="group flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#8FC9F4] hover:shadow-md">
       <div className="space-y-3">
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border/80 bg-[#F7FAFD]">
-          <Link
+          <TrackedProductLink
             href={`/product/${encodeURIComponent(item.slug)}`}
+            item={analyticsItem}
+            listId={listId}
+            listName={listName}
             className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {item.imageUrl ? (
@@ -76,7 +93,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 className="transition-transform duration-300 group-hover:scale-[1.02]"
               />
             )}
-          </Link>
+          </TrackedProductLink>
 
           <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5">
             <DealBadge
@@ -91,7 +108,13 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           <div className="absolute top-2.5 right-2.5 z-20">
-            <SaveDealButton productId={item.id} productTitle={item.title} size="sm" />
+            <SaveDealButton
+              productId={item.id}
+              productTitle={item.title}
+              analyticsItem={analyticsItem}
+              valueDecimal={priceDecimal}
+              size="sm"
+            />
           </div>
         </div>
 
@@ -104,12 +127,15 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           <h3 className="dd-text-product-title line-clamp-2 min-h-[2.6rem] text-foreground">
-            <Link
+            <TrackedProductLink
               href={`/product/${encodeURIComponent(item.slug)}`}
+              item={analyticsItem}
+              listId={listId}
+              listName={listName}
               className="transition-colors hover:text-[#172B40] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {item.title}
-            </Link>
+            </TrackedProductLink>
           </h3>
 
           <RatingDisplay
@@ -163,11 +189,17 @@ export function ProductCard({ product }: ProductCardProps) {
             size="sm"
             className="w-full justify-between"
           >
-            <a
-              href={externalHref}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              aria-label={`Visit partner retailer for ${item.title}`}
+            <TrackedOutboundLink
+              baseHref={externalHref}
+              offerId={item.primaryOfferId ?? item.id}
+              productId={item.id}
+              productName={item.title}
+              marketplace={item.marketplaceName ?? "Retailer"}
+              category={item.categoryName}
+              currency={item.currency}
+              valueDecimal={priceDecimal}
+              isFixture={item.isFixture}
+              ariaLabel={`Visit partner retailer for ${item.title}`}
             >
               <span>
                 {item.isFixture
@@ -175,7 +207,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   : `Buy on ${item.marketplaceName ?? "Retailer"}`}
               </span>
               <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-            </a>
+            </TrackedOutboundLink>
           </Button>
         )}
       </div>

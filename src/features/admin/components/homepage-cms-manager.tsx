@@ -67,6 +67,10 @@ export function HomepageCmsManager({
   const [bannerSortOrder, setBannerSortOrder] = useState("0");
   const [bannerStartsAt, setBannerStartsAt] = useState("");
   const [bannerEndsAt, setBannerEndsAt] = useState("");
+  const [bannerIsSponsored, setBannerIsSponsored] = useState(false);
+  const [bannerSponsorName, setBannerSponsorName] = useState("");
+  const [bannerSponsorDisclosure, setBannerSponsorDisclosure] = useState("");
+  const [bannerCampaignCode, setBannerCampaignCode] = useState("");
   const [deleteBannerTarget, setDeleteBannerTarget] = useState<BannerRow | null>(null);
 
   // Section modal state
@@ -105,6 +109,10 @@ export function HomepageCmsManager({
     setBannerSortOrder(String(banners.length + 1));
     setBannerStartsAt("");
     setBannerEndsAt("");
+    setBannerIsSponsored(false);
+    setBannerSponsorName("");
+    setBannerSponsorDisclosure("");
+    setBannerCampaignCode("");
     setErrorMessage(null);
     setBannerModalOpen(true);
   }
@@ -127,6 +135,10 @@ export function HomepageCmsManager({
     setBannerSortOrder(String(banner.sort_order));
     setBannerStartsAt(toDatetimeLocalValue(banner.starts_at));
     setBannerEndsAt(toDatetimeLocalValue(banner.ends_at));
+    setBannerIsSponsored(banner.is_sponsored);
+    setBannerSponsorName(banner.sponsor_name ?? "");
+    setBannerSponsorDisclosure(banner.sponsorship_disclosure ?? "");
+    setBannerCampaignCode(banner.campaign_code ?? "");
     setErrorMessage(null);
     setBannerModalOpen(true);
   }
@@ -199,6 +211,10 @@ export function HomepageCmsManager({
           sortOrder: Number(bannerSortOrder) || 0,
           startsAt: fromDatetimeLocalValue(bannerStartsAt),
           endsAt: fromDatetimeLocalValue(bannerEndsAt),
+          isSponsored: bannerIsSponsored,
+          sponsorName: bannerSponsorName.trim() || null,
+          sponsorshipDisclosure: bannerSponsorDisclosure.trim() || null,
+          campaignCode: bannerCampaignCode.trim() || null,
         }),
       });
       const payload: unknown = await response.json();
@@ -709,6 +725,39 @@ export function HomepageCmsManager({
               value={bannerSubtitle}
               onChange={(e) => setBannerSubtitle(e.target.value)}
             />
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-amber-300/70 bg-amber-50/70 p-3 text-xs">
+            <label className="flex cursor-pointer items-center gap-2 font-semibold text-amber-950">
+              <input
+                type="checkbox"
+                checked={bannerIsSponsored}
+                onChange={(e) => setBannerIsSponsored(e.target.checked)}
+                className="size-4 accent-[#172B40]"
+              />
+              <span>
+                Mark as Sponsored Brand Banner (renders explicit Sponsored badge)
+              </span>
+            </label>
+            {bannerIsSponsored ? (
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Input
+                  value={bannerSponsorName}
+                  onChange={(e) => setBannerSponsorName(e.target.value)}
+                  placeholder="Sponsor brand name"
+                />
+                <Input
+                  value={bannerCampaignCode}
+                  onChange={(e) => setBannerCampaignCode(e.target.value)}
+                  placeholder="Campaign code"
+                />
+                <Input
+                  value={bannerSponsorDisclosure}
+                  onChange={(e) => setBannerSponsorDisclosure(e.target.value)}
+                  placeholder="Custom sponsorship note"
+                />
+              </div>
+            ) : null}
           </div>
 
           <AdminMediaUploader

@@ -3,6 +3,9 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { CampaignBanner } from "@/components/common/campaign-banner";
 import { EmptyState } from "@/components/common/empty-state";
+import { AdSlot } from "@/components/monetization/ad-slot";
+import { AffiliateDisclosureBanner } from "@/components/monetization/affiliate-disclosure-banner";
+import { SponsoredBadge } from "@/components/monetization/sponsored-badge";
 import { STOREFRONT_CATEGORIES } from "@/config/navigation";
 import { BrandCard } from "@/features/catalog/components/brand-card";
 import { ProductGrid } from "@/features/catalog/components/product-grid";
@@ -14,12 +17,18 @@ import {
   getHomepageDiscoveryData,
   selectFixtureProductsForHomepageSection,
 } from "@/services/discovery.service";
+import { getPublicMonetizationConfig } from "@/services/monetization.service";
 
 export async function HomepageRenderer() {
-  const data = await getHomepageDiscoveryData();
+  const [data, monetization] = await Promise.all([
+    getHomepageDiscoveryData(),
+    getPublicMonetizationConfig(),
+  ]);
   const isFixtureMode = data.dataMode === "fixture";
 
   const heroBanner = data.banners.find((b) => b.placement === "HERO") ?? null;
+  const homeAdSlot =
+    monetization.slots.find((s) => s.placementSurface === "HOME_INLINE") ?? null;
 
   return (
     <div className="dd-container space-y-14 py-8 sm:space-y-16 sm:py-10">
@@ -56,8 +65,16 @@ export async function HomepageRenderer() {
                 ctaHref={heroBanner?.ctaHref ?? section.ctaHref ?? "/deals"}
                 secondaryCtaLabel="Browse Men's Catalog"
                 secondaryCtaHref="/men"
+                isSponsored={Boolean(
+                  monetization.sponsoredPlacementsEnabled && heroBanner?.isSponsored,
+                )}
+                sponsorName={heroBanner?.sponsorName}
+                sponsorshipDisclosure={heroBanner?.sponsorshipDisclosure}
                 priority
               />
+              <div className="mt-4">
+                <AffiliateDisclosureBanner compact />
+              </div>
             </section>
           );
         }
@@ -262,11 +279,20 @@ export async function HomepageRenderer() {
                       </div>
                       <div className="flex flex-col justify-between gap-4 p-5 sm:col-span-7">
                         <div className="space-y-1.5">
-                          {collection.eyebrow ? (
-                            <p className="text-[11px] font-semibold tracking-wider text-[#4E6075] uppercase">
-                              {collection.eyebrow}
-                            </p>
-                          ) : null}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {collection.eyebrow ? (
+                              <p className="text-[11px] font-semibold tracking-wider text-[#4E6075] uppercase">
+                                {collection.eyebrow}
+                              </p>
+                            ) : null}
+                            {monetization.sponsoredPlacementsEnabled ? (
+                              <SponsoredBadge
+                                isSponsored={collection.isSponsored}
+                                sponsorName={collection.sponsorName}
+                                sponsorshipDisclosure={collection.sponsorshipDisclosure}
+                              />
+                            ) : null}
+                          </div>
                           <h3 className="text-lg font-semibold text-foreground">
                             {collection.title}
                           </h3>
@@ -294,12 +320,25 @@ export async function HomepageRenderer() {
 
         if (key === "newsletter") {
           return (
-            <NewsletterSection
-              key={key}
-              eyebrow={section.eyebrow ?? undefined}
-              title={section.title}
-              subtitle={section.subtitle ?? undefined}
-            />
+            <div key={key} className="space-y-8">
+              {homeAdSlot ? (
+                <AdSlot
+                  surface="HOME_INLINE"
+                  settingsEnabled={monetization.adsenseEnabled}
+                  slotEnabled={homeAdSlot.isEnabled}
+                  publisherId={monetization.adsensePublisherId}
+                  adsenseSlotId={homeAdSlot.adsenseSlotId}
+                  adFormat={homeAdSlot.adFormat}
+                  minHeightPx={homeAdSlot.minHeightPx}
+                  slotLabel={homeAdSlot.name}
+                />
+              ) : null}
+              <NewsletterSection
+                eyebrow={section.eyebrow ?? undefined}
+                title={section.title}
+                subtitle={section.subtitle ?? undefined}
+              />
+            </div>
           );
         }
 

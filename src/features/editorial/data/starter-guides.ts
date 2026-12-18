@@ -43,6 +43,9 @@ export interface EditorialArticleView {
   readonly readingTimeMinutes: number;
   readonly relatedDepartment: StorefrontDepartment | null;
   readonly isFeatured: boolean;
+  readonly isSponsored?: boolean;
+  readonly sponsorName?: string | null;
+  readonly sponsorshipDisclosure?: string | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
   readonly relatedProducts: readonly EditorialRelatedProductCard[];

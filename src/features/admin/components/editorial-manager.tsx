@@ -94,6 +94,9 @@ export function EditorialManager({
   >("DRAFT");
   const [scheduledFor, setScheduledFor] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
+  const [isSponsored, setIsSponsored] = useState(false);
+  const [sponsorName, setSponsorName] = useState("");
+  const [sponsorshipDisclosure, setSponsorshipDisclosure] = useState("");
   const [relatedProducts, setRelatedProducts] = useState<RelatedProductDraft[]>([]);
   const [selectedProductId, setSelectedProductId] = useState(
     availableProducts[0]?.id ?? "",
@@ -133,6 +136,9 @@ export function EditorialManager({
     setPublishingStatus("DRAFT");
     setScheduledFor("");
     setIsFeatured(false);
+    setIsSponsored(false);
+    setSponsorName("");
+    setSponsorshipDisclosure("");
     setRelatedProducts([]);
     setFormError(null);
   }
@@ -169,6 +175,9 @@ export function EditorialManager({
     setPublishingStatus(article.publishing_status);
     setScheduledFor(toDatetimeLocalValue(article.scheduled_for));
     setIsFeatured(article.is_featured);
+    setIsSponsored(article.is_sponsored);
+    setSponsorName(article.sponsor_name ?? "");
+    setSponsorshipDisclosure(article.sponsorship_disclosure ?? "");
     setRelatedProducts(
       article.relatedProducts.map((r) => ({
         productId: r.productId,
@@ -236,6 +245,9 @@ export function EditorialManager({
           readingTimeMinutes: Number(readingTimeMinutes) || 5,
           relatedDepartment: relatedDepartment || null,
           isFeatured,
+          isSponsored,
+          sponsorName: sponsorName.trim() || null,
+          sponsorshipDisclosure: sponsorshipDisclosure.trim() || null,
           publishingStatus,
           scheduledFor: fromDatetimeLocalValue(scheduledFor),
           relatedProducts: relatedProducts.map((rp, idx) => ({
@@ -619,6 +631,43 @@ export function EditorialManager({
               />
               <span>Feature prominently at top of Editorial Guides Hub</span>
             </label>
+
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-950">
+              <input
+                type="checkbox"
+                checked={isSponsored}
+                onChange={(e) => setIsSponsored(e.target.checked)}
+                className="size-4 accent-[#172B40]"
+              />
+              <span>Sponsored Editorial Partnership (displays Sponsored badge)</span>
+            </label>
+
+            {isSponsored ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label htmlFor="art-sponsor" className="text-xs font-semibold">
+                    Sponsor Name
+                  </label>
+                  <Input
+                    id="art-sponsor"
+                    value={sponsorName}
+                    onChange={(e) => setSponsorName(e.target.value)}
+                    placeholder="Brand Partner Name"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="art-sponsor-disc" className="text-xs font-semibold">
+                    Sponsorship Disclosure
+                  </label>
+                  <Input
+                    id="art-sponsor-disc"
+                    value={sponsorshipDisclosure}
+                    onChange={(e) => setSponsorshipDisclosure(e.target.value)}
+                    placeholder="Created in partnership with..."
+                  />
+                </div>
+              </div>
+            ) : null}
 
             <div className="space-y-1">
               <label htmlFor="art-seo-title" className="text-xs font-semibold">

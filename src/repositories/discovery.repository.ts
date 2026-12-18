@@ -142,6 +142,10 @@ export interface DiscoveryBannerRecord {
   readonly ctaHref: string | null;
   readonly placement: string;
   readonly imageUrl: string | null;
+  readonly isSponsored?: boolean;
+  readonly sponsorName?: string | null;
+  readonly sponsorshipDisclosure?: string | null;
+  readonly campaignCode?: string | null;
 }
 
 export interface DiscoveryCollectionRecord {
@@ -153,6 +157,9 @@ export interface DiscoveryCollectionRecord {
   readonly ctaLabel: string | null;
   readonly ctaHref: string | null;
   readonly imageUrl: string | null;
+  readonly isSponsored?: boolean;
+  readonly sponsorName?: string | null;
+  readonly sponsorshipDisclosure?: string | null;
 }
 
 export interface DiscoveryHomepagePayload {
@@ -1320,6 +1327,10 @@ export async function listPublishedHomepageDataDb(
         banner.storage_bucket,
         banner.storage_path,
       ),
+      isSponsored: banner.is_sponsored,
+      sponsorName: banner.sponsor_name,
+      sponsorshipDisclosure: banner.sponsorship_disclosure,
+      campaignCode: banner.campaign_code,
     }));
 
   const collections: DiscoveryCollectionRecord[] = (collectionsRes.data ?? []).map(
@@ -1336,6 +1347,9 @@ export async function listPublishedHomepageDataDb(
         col.cover_storage_bucket,
         col.cover_storage_path,
       ),
+      isSponsored: col.is_sponsored,
+      sponsorName: col.sponsor_name,
+      sponsorshipDisclosure: col.sponsorship_disclosure,
     }),
   );
 

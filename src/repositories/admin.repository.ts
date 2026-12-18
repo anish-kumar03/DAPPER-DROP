@@ -2,7 +2,9 @@ import "server-only";
 
 import {
   adminDashboardMetricsSchema,
+  adminPhase10AnalyticsReportSchema,
   type AdminDashboardMetrics,
+  type AdminPhase10AnalyticsReport,
 } from "@/features/admin/schemas";
 import type { Json, Tables } from "@/lib/db/types";
 import {
@@ -154,6 +156,10 @@ export async function upsertBanner(
     sort_order: input.sortOrder,
     starts_at: input.startsAt ?? null,
     ends_at: input.endsAt ?? null,
+    is_sponsored: input.isSponsored,
+    sponsor_name: input.sponsorName ?? null,
+    sponsorship_disclosure: input.sponsorshipDisclosure ?? null,
+    campaign_code: input.campaignCode ?? null,
     created_by: validActorId,
   };
 
@@ -283,5 +289,24 @@ export async function getAdminDashboardMetrics(
     adminDashboardMetricsSchema,
     data,
     "Invalid dashboard metrics payload returned from database.",
+  );
+}
+
+export async function getAdminPhase10AnalyticsReport(
+  client: AppSupabaseClient,
+  daysBack = 30,
+): Promise<AdminPhase10AnalyticsReport> {
+  const safeDays = Math.min(Math.max(Math.round(daysBack), 1), 365);
+  const { data, error } = await client.rpc("get_admin_phase10_analytics_report", {
+    days_back: safeDays,
+  });
+  if (error) {
+    throw mapDatabaseError(error, "getAdminPhase10AnalyticsReport");
+  }
+
+  return parseWithSchema(
+    adminPhase10AnalyticsReportSchema,
+    data,
+    "Invalid Phase 10 analytics report payload returned from database.",
   );
 }

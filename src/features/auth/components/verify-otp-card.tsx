@@ -20,6 +20,7 @@ import {
 } from "@/features/auth/components/auth-abuse-guard";
 import { verifyOtpRequestSchema, type AuthChannel } from "@/features/auth/schemas";
 import { sanitizeRedirectPath } from "@/features/auth/utils/redirect";
+import { trackAuthConversion } from "@/lib/analytics/tracker";
 
 const PENDING_OTP_STORAGE_KEY = "dapper_drop_pending_otp";
 
@@ -201,6 +202,7 @@ export function VerifyOtpCard() {
       const data = (await response.json()) as {
         ok?: boolean;
         message?: string;
+        authEvent?: "sign_up" | "login";
         redirectTo?: string;
       };
 
@@ -210,6 +212,10 @@ export function VerifyOtpCard() {
       }
 
       clearPendingOtpStorage();
+      trackAuthConversion({
+        eventType: data.authEvent ?? "login",
+        method: channel === "phone" ? "mobile_otp" : "email_otp",
+      });
 
       setSuccessMessage("Verified! Redirecting to your Dapper Drop account...");
       showToast({

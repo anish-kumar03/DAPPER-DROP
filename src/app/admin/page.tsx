@@ -162,6 +162,12 @@ async function AdminOverviewContent() {
                 Homepage CMS
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/monetization">
+                <Sparkles className="size-4" aria-hidden="true" />
+                Monetization
+              </Link>
+            </Button>
           </div>
         </div>
       </div>
