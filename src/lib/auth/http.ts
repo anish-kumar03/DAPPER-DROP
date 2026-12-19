@@ -2,6 +2,8 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { isSupabaseAuthConfigured } from "@/lib/db/supabase-server";
+import { isSameOriginMutationAllowed } from "@/lib/auth/origin";
+import { captureServerExceptionSafely } from "@/services/monitoring.service";
 import {
   AppError,
   ConfigurationError,
@@ -30,6 +32,12 @@ export function extractClientIp(request: Request): string {
 
 export function extractUserAgent(request: Request): string {
   return (request.headers.get("user-agent") ?? "unknown").slice(0, 160);
+}
+
+export function assertSameOriginRequest(request: Request): void {
+  if (!isSameOriginMutationAllowed(request)) {
+    throw new ForbiddenError("Cross-origin state-changing request rejected.");
+  }
 }
 
 export function assertSupabaseConfigured(): void {
@@ -87,6 +95,9 @@ export function toAuthApiErrorResponse(error: unknown): NextResponse {
   }
 
   const payload = toSafeErrorPayload(error);
+  if (payload.statusCode >= 500 && payload.code === "INTERNAL_ERROR") {
+    void captureServerExceptionSafely({ error });
+  }
   return NextResponse.json(payload, {
     status: payload.statusCode,
     headers: { "Cache-Control": "no-store" },

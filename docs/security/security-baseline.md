@@ -15,18 +15,23 @@ Dapper Drop enforces defense-in-depth from Phase 01 onward.
 
 ## 3. HTTP Security Headers
 
-`next.config.ts` disables `X-Powered-By` (`poweredByHeader: false`) and applies baseline headers across all routes:
+`next.config.ts` disables `X-Powered-By` (`poweredByHeader: false`) and applies hardened security headers across all routes:
 
+- `Content-Security-Policy` (restricting `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and forbidding `'unsafe-eval'` in production builds)
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy: camera=(), microphone=(), geolocation()`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Cross-Origin-Opener-Policy: same-origin` & `X-Permitted-Cross-Domain-Policies: none`
+- Conditional `Strict-Transport-Security` when serving an HTTPS canonical origin
+- `X-Robots-Tag: noindex, nofollow` across `/admin/*` and `/api/*`
 
 ## 4. CI & Supply-Chain Controls
 
-- `.github/workflows/ci.yml` restricts `GITHUB_TOKEN` to `contents: read` and never injects production secrets into pull-request builds.
-- `.github/workflows/security.yml` runs `npm audit --audit-level=high`, enforces tracked-file `.env`/private-key checks, and executes TruffleHog credential scanning.
+- `.github/workflows/ci.yml` restricts `GITHUB_TOKEN` to `contents: read`, runs lint/format/typecheck/unit+integration tests/build, executes Playwright Chromium E2E checks, and verifies non-root container startup, `/api/health`, and `SIGTERM` shutdown.
+- `.github/workflows/security.yml` runs `npm audit --audit-level=high`, CodeQL SAST analysis (`javascript-typescript`), tracked-file `.env`/private-key checks + Gitleaks secret scanning, and Trivy container vulnerability scanning (`CRITICAL,HIGH`).
 - `.github/dependabot.yml` keeps npm, Docker, and GitHub Actions dependencies patched via automated PRs targeting `develop`.
+- Phase 11 audit results and CSRF/SSRF/rate-limit controls are documented in [Phase 11 Security Audit](security-audit.md).
 
 ## 5. Data Sourcing & Privacy Policy
 

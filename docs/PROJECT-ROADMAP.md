@@ -16,8 +16,8 @@
 | **Phase 08** | **Automated Deal Lifecycle, Stock Monitoring, Scheduled Sync & Notifications** | **Complete** |
 | **Phase 09** | **Technical SEO, Clean URL Architecture, JSON-LD & Editorial Guides CMS**      | **Complete** |
 | **Phase 10** | **Google Analytics 4, Affiliate Attribution, Monetization & Compliance**       | **Complete** |
-| Phase 11     | SMS Price-Drop Delivery (`+91` DLT), Web Push VAPID Activation & Digests       | Planned      |
-| Phase 12     | Production Release Readiness, Monitoring, Load Hardening & Launch on `main`    | Planned      |
+| **Phase 11** | **Comprehensive QA, Security, Performance, Accessibility & Load Hardening**    | **Complete** |
+| Phase 12     | Production Release Verification, Staging Promotion & Launch on `main`          | Planned      |
 
 ## Phase 04 Deliverables Checklist
 
@@ -83,3 +83,12 @@
 - [x] Expanded `/admin/analytics` dashboard (daily/returning visitors, product views, popular categories, top brands, top products, saved deals, searches, outbound clicks, real CTR%, notification engagement, marketplace/category/product/channel/campaign reporting, and reconciled conversions) plus `/admin/monetization` CMS (`/api/admin/monetization`)
 - [x] Consent-gated & admin-controlled `<AdSlot>` (`src/components/monetization/ad-slot.tsx`) restricted to `HOME_INLINE`, `CATEGORY_INLINE`, and `EDITORIAL_INLINE`, `<SponsoredBadge>`, `<AffiliateDisclosureBanner>`, and dedicated `/affiliate-disclosure`, `/privacy`, `/terms`, `/cookies`, `/contact` pages
 - [x] Phase 10 unit (`tests/unit/analytics-and-monetization.test.ts`), route/API integration (`tests/integration/analytics-and-monetization-routes.test.ts`), live Supabase DB/RLS (`tests/db/supabase-analytics-and-monetization.test.ts`), Playwright E2E (`tests/e2e/analytics-and-monetization.spec.ts`), and [Analytics, Attribution & Monetization Guide](operations/analytics-attribution-monetization.md)
+
+## Phase 11 Exit Checklist (Quality, Security, Performance & Accessibility Hardening)
+
+- [x] Hardened HTTP security headers (`Content-Security-Policy` disabling `'unsafe-eval'` in production, `Cross-Origin-Opener-Policy`, `X-Permitted-Cross-Domain-Policies`, conditional `Strict-Transport-Security`, `/admin` & `/api` `X-Robots-Tag: noindex`) and CSRF same-origin enforcement (`src/lib/auth/origin.ts`, `src/proxy.ts`)
+- [x] Hardened SSRF host validation (`isDisallowedSsrfHostname`), pre-buffer upload size bounds (`/api/admin/media/upload`), extended SVG active-content filters (`<animate>`, `<set>`, external `<use href>`), bounded rate-limit buckets (`MAX_RATE_LIMIT_BUCKETS = 10_000`), and public API rate limits (`/api/analytics/visit`, `/api/catalog/views`, `/api/catalog/feedback`, `/api/catalog/search`, `/api/account/delete-request`)
+- [x] Anonymous GoTrue fast-path optimization (`src/proxy.ts`, `src/lib/auth/session.ts`), accessibility heading-hierarchy fix (`FilterSidebar` `<h2>`, `CatalogBrowseView` results `<h2>`), and Radix modal `aria-describedby` cleanliness
+- [x] Optional scrubbed Sentry monitoring (`src/lib/monitoring/redact.ts`, `sentry.ts`, `monitoring.service.ts`), strict log redaction (`otp`, `password`, `token`, `smtpUser`/`smtpPass`, raw `email`/`phone`, inline `Bearer` & URL credentials), and upgraded `.github/workflows/{ci,security}.yml` (`npm audit`, CodeQL, Gitleaks, Trivy image scan, E2E, Docker startup/shutdown verification)
+- [x] Phase 11 hardening tests (`tests/unit/production-hardening.test.ts`, `tests/integration/production-hardening-routes.test.ts`), critical journeys A–E & Playwright accessibility suite (`tests/e2e/production-journeys.spec.ts`), and k6 load test (`tests/load/k6-baseline.js`)
+- [x] Final Phase 11 reports published in [Test Report](testing/test-report.md), [Security Audit](security/security-audit.md), and [Performance Report](testing/performance-report.md) with transparent documentation of local Docker-daemon constraints before Phase 12 launch

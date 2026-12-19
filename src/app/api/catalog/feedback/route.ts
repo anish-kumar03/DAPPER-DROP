@@ -1,10 +1,18 @@
-import { noStoreJson, readJsonBody, toAuthApiErrorResponse } from "@/lib/auth/http";
+import {
+  RateLimitError,
+  assertSameOriginRequest,
+  extractClientIp,
+  noStoreJson,
+  readJsonBody,
+  toAuthApiErrorResponse,
+} from "@/lib/auth/http";
 import { requireAuthApiContext } from "@/lib/auth/session";
 import {
   createDapperDropFeedbackSchema,
   uuidSchema,
 } from "@/lib/validation/database.schema";
 import { parseWithSchema } from "@/lib/validation/parse";
+import { enforcePublicApiRateLimit } from "@/services/auth-rate-limit.service";
 import {
   listDapperDropProductFeedback,
   submitDapperDropProductFeedback,
@@ -28,7 +36,22 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    assertSameOriginRequest(request);
     const session = await requireAuthApiContext();
+    const rate = enforcePublicApiRateLimit({
+      scope: "catalog_feedback",
+      clientIp: extractClientIp(request),
+      actorId: session.userId,
+      maxRequests: 10,
+      windowSeconds: 900,
+    });
+    if (!rate.allowed) {
+      throw new RateLimitError(
+        "Feedback submission rate limit exceeded. Please retry later.",
+        rate.retryAfterSeconds,
+      );
+    }
+
     const body = await readJsonBody(request);
     const input = parseWithSchema(
       createDapperDropFeedbackSchema,

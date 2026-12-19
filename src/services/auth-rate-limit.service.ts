@@ -12,6 +12,7 @@ export interface RateLimitResult {
 }
 
 const buckets = new Map<string, RateLimitBucket>();
+const MAX_RATE_LIMIT_BUCKETS = 10_000;
 
 export const AUTH_RATE_LIMITS = {
   RESEND_COOLDOWN_SECONDS: 60,
@@ -30,6 +31,13 @@ function cleanupExpiredBuckets(nowMs: number): void {
     if (entry.windowEndsAt <= nowMs) {
       buckets.delete(key);
     }
+  }
+  while (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey === undefined) {
+      break;
+    }
+    buckets.delete(oldestKey);
   }
 }
 
@@ -135,6 +143,24 @@ export function enforceOtpVerifyRateLimits(params: {
     key: `otp:verify:ip:${params.clientIp}`,
     maxRequests: AUTH_RATE_LIMITS.OTP_VERIFY_IP_MAX,
     windowSeconds: AUTH_RATE_LIMITS.WINDOW_SECONDS,
+    nowMs,
+  });
+}
+
+export function enforcePublicApiRateLimit(params: {
+  scope: string;
+  clientIp: string;
+  actorId?: string | null;
+  maxRequests: number;
+  windowSeconds: number;
+  nowMs?: number;
+}): RateLimitResult {
+  const nowMs = params.nowMs ?? Date.now();
+  const actorPart = params.actorId ? `:${params.actorId}` : "";
+  return consumeFixedWindowLimit({
+    key: `api:${params.scope}:${params.clientIp}${actorPart}`,
+    maxRequests: params.maxRequests,
+    windowSeconds: params.windowSeconds,
     nowMs,
   });
 }

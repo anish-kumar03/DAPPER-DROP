@@ -1,37 +1,15 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import type { MediaBucketId } from "@/features/admin/schemas";
+import {
+  BUCKET_UPLOAD_POLICIES,
+  type BucketUploadPolicy,
+  type MediaBucketId,
+} from "@/features/admin/schemas";
 import type { AppSupabaseClient } from "@/repositories/repository-utils";
 import { ExternalProviderError, ValidationError } from "@/utils/errors";
 
-export interface BucketUploadPolicy {
-  maxBytes: number;
-  allowedMimeTypes: readonly string[];
-}
-
-export const BUCKET_UPLOAD_POLICIES: Record<MediaBucketId, BucketUploadPolicy> = {
-  "product-uploads": {
-    maxBytes: 5 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
-  },
-  "brand-assets": {
-    maxBytes: 2 * 1024 * 1024,
-    allowedMimeTypes: ["image/svg+xml", "image/png", "image/webp"],
-  },
-  "promotional-banners": {
-    maxBytes: 5 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
-  },
-  "editorial-media": {
-    maxBytes: 5 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
-  },
-  "category-artwork": {
-    maxBytes: 5 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
-  },
-};
+export { BUCKET_UPLOAD_POLICIES, type BucketUploadPolicy };
 
 const MIME_TO_EXTENSION: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -42,7 +20,7 @@ const MIME_TO_EXTENSION: Record<string, string> = {
 };
 
 const FORBIDDEN_SVG_PATTERN =
-  /(<script\b|<foreignObject\b|<iframe\b|<object\b|<embed\b|on[a-z]+\s*=|javascript:|vbscript:|data:text\/html)/i;
+  /(<script\b|<foreignObject\b|<iframe\b|<object\b|<embed\b|<animate\b|<animateTransform\b|<set\b|on[a-z]+\s*=|javascript:|vbscript:|data:text\/html|@import\b|(?:xlink:)?href\s*=\s*["']\s*(?:https?:|\/\/|data:))/i;
 
 /**
  * Inspects file magic bytes or safe SVG markup to verify the uploaded payload

@@ -124,6 +124,7 @@ export interface IntegrationCapabilities {
   readonly smsConfigured: boolean;
   readonly analyticsConfigured: boolean;
   readonly cronSecretConfigured: boolean;
+  readonly monitoringConfigured: boolean;
 }
 
 export interface HealthReport {

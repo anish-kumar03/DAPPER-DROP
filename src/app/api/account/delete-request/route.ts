@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { accountDeletionRequestSchema } from "@/features/auth/schemas";
-import { toAuthApiErrorResponse } from "@/lib/auth/http";
+import {
+  RateLimitError,
+  assertSameOriginRequest,
+  extractClientIp,
+  toAuthApiErrorResponse,
+} from "@/lib/auth/http";
 import { requireAuthApiContext } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { uuidSchema } from "@/lib/validation/database.schema";
 import { parseWithSchema } from "@/lib/validation/parse";
 import { userRepository } from "@/repositories";
+import { enforcePublicApiRateLimit } from "@/services/auth-rate-limit.service";
 import { logger } from "@/services/logger.service";
 import { ValidationError } from "@/utils/errors";
 
@@ -16,7 +22,21 @@ const cancelDeletionSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    assertSameOriginRequest(request);
     const session = await requireAuthApiContext();
+    const rate = enforcePublicApiRateLimit({
+      scope: "account_delete_request",
+      clientIp: extractClientIp(request),
+      actorId: session.userId,
+      maxRequests: 5,
+      windowSeconds: 3600,
+    });
+    if (!rate.allowed) {
+      throw new RateLimitError(
+        "Too many account deletion requests. Retry later.",
+        rate.retryAfterSeconds,
+      );
+    }
 
     let body: unknown;
     try {
@@ -54,6 +74,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    assertSameOriginRequest(request);
     const session = await requireAuthApiContext();
 
     let body: unknown;

@@ -131,3 +131,6 @@ npm run build          # Create production Next.js standalone build
 - [Local Development Guide](docs/deployment/local-development.md)
 - [Docker Guide](docs/deployment/docker.md)
 - [Security Baseline](docs/security/security-baseline.md)
+- [Phase 11 Security Audit](docs/security/security-audit.md)
+- [Phase 11 QA & Test Report](docs/testing/test-report.md)
+- [Phase 11 Performance & Load Report](docs/testing/performance-report.md)

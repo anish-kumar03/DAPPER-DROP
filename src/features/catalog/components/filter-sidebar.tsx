@@ -118,7 +118,7 @@ export function FilterSidebar({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-border pb-3">
-        <span className="text-sm font-semibold text-foreground">Filters</span>
+        <h2 className="text-sm font-semibold text-foreground">Filters</h2>
         <button
           type="button"
           onClick={() => {

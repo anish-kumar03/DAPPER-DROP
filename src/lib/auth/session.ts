@@ -108,9 +108,14 @@ export async function syncVerifiedAuthUserToProfile(user: User): Promise<void> {
 async function resolveAuthSessionContextUncached(): Promise<AuthSessionContext | null> {
   // Opt into per-request dynamic rendering even when build-time env vars are unset
   // (e.g., standalone Docker builds under Next.js 16 cacheComponents).
-  await cookies();
+  const cookieStore = await cookies();
+  const hasSupabaseAuthCookie = cookieStore
+    .getAll()
+    .some(
+      (cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"),
+    );
 
-  if (!isSupabaseAuthConfigured()) {
+  if (!hasSupabaseAuthCookie || !isSupabaseAuthConfigured()) {
     return null;
   }
 

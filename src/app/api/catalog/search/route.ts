@@ -3,8 +3,14 @@ import {
   catalogSearchParamsSchema,
   toDiscoverySearchQuery,
 } from "@/features/catalog/utils/catalog-query";
-import { noStoreJson, toAuthApiErrorResponse } from "@/lib/auth/http";
+import {
+  RateLimitError,
+  extractClientIp,
+  noStoreJson,
+  toAuthApiErrorResponse,
+} from "@/lib/auth/http";
 import { getOptionalAuthContext } from "@/lib/auth/session";
+import { enforcePublicApiRateLimit } from "@/services/auth-rate-limit.service";
 import {
   getCatalogSearchSuggestions,
   searchStorefrontCatalog,
@@ -17,6 +23,19 @@ const suggestQuerySchema = z.object({
 
 export async function GET(request: Request) {
   try {
+    const rate = enforcePublicApiRateLimit({
+      scope: "catalog_search",
+      clientIp: extractClientIp(request),
+      maxRequests: 360,
+      windowSeconds: 60,
+    });
+    if (!rate.allowed) {
+      throw new RateLimitError(
+        "Search API rate limit exceeded. Retry in a few seconds.",
+        rate.retryAfterSeconds,
+      );
+    }
+
     const url = new URL(request.url);
     const params = url.searchParams;
     const isSuggest = params.get("suggest") === "1";

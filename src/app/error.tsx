@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ErrorFallback } from "@/components/common/error-fallback";
+import { captureClientExceptionSafely } from "@/lib/monitoring/sentry";
 
 interface ErrorWithDigest {
   digest?: string;
@@ -23,9 +24,11 @@ export default function RootSegmentError({
   retry: () => void;
 }) {
   useEffect(() => {
+    const digest = getDigest(error);
     console.error("Segment error boundary caught an unhandled error.", {
-      digest: getDigest(error),
+      digest,
     });
+    captureClientExceptionSafely({ error, digest, surface: "client" });
   }, [error]);
 
   return (

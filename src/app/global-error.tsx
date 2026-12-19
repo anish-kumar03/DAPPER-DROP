@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ErrorFallback } from "@/components/common/error-fallback";
+import { captureClientExceptionSafely } from "@/lib/monitoring/sentry";
 import "./globals.css";
 
 interface ErrorWithDigest {
@@ -24,9 +25,11 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
+    const digest = getDigest(error);
     console.error("Global error boundary caught a root layout failure.", {
-      digest: getDigest(error),
+      digest,
     });
+    captureClientExceptionSafely({ error, digest, surface: "client" });
   }, [error]);
 
   return (

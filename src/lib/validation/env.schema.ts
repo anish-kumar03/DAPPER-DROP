@@ -73,6 +73,7 @@ export const strictPublicEnvSchema = z.object({
   NEXT_PUBLIC_META_PIXEL_ID: metaPixelIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
+  NEXT_PUBLIC_SENTRY_DSN: optionalUrl,
 });
 
 /**
@@ -92,6 +93,7 @@ export const bootPublicEnvSchema = z.object({
   NEXT_PUBLIC_META_PIXEL_ID: metaPixelIdSchema,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optionalNonEmpty,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: optionalNonEmpty,
+  NEXT_PUBLIC_SENTRY_DSN: optionalUrl,
 });
 
 /**
@@ -116,6 +118,9 @@ export const strictServerEnvSchema = z.object({
   CRON_SECRET: nonEmptyTrimmed.min(32),
   TURNSTILE_SECRET_KEY: optionalNonEmpty,
   AUTH_CHALLENGE_SECRET: optionalNonEmpty,
+  SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: optionalNonEmpty,
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
 });
 
 /**
@@ -150,6 +155,12 @@ export const bootServerEnvSchema = z.object({
   CRON_SECRET: optionalNonEmpty,
   TURNSTILE_SECRET_KEY: optionalNonEmpty,
   AUTH_CHALLENGE_SECRET: optionalNonEmpty,
+  SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: optionalNonEmpty,
+  SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().min(0).max(1).default(0.1),
+  ),
 });
 
 export type StrictPublicEnv = z.infer<typeof strictPublicEnvSchema>;

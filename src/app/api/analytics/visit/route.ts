@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import { noStoreJson, readJsonBody, toAuthApiErrorResponse } from "@/lib/auth/http";
+import {
+  RateLimitError,
+  assertSameOriginRequest,
+  extractClientIp,
+  noStoreJson,
+  readJsonBody,
+  toAuthApiErrorResponse,
+} from "@/lib/auth/http";
 import { getOptionalAuthContext } from "@/lib/auth/session";
 import {
   createSupabaseServerClient,
@@ -7,6 +14,7 @@ import {
 } from "@/lib/db/supabase-server";
 import { recordAnalyticsVisitSchema } from "@/lib/validation/database.schema";
 import { parseWithSchema } from "@/lib/validation/parse";
+import { enforcePublicApiRateLimit } from "@/services/auth-rate-limit.service";
 
 function hashVisitorToken(rawToken: string): string {
   return createHash("sha256").update(rawToken).digest("hex").slice(0, 32);
@@ -14,6 +22,20 @@ function hashVisitorToken(rawToken: string): string {
 
 export async function POST(request: Request) {
   try {
+    assertSameOriginRequest(request);
+    const rate = enforcePublicApiRateLimit({
+      scope: "analytics_visit",
+      clientIp: extractClientIp(request),
+      maxRequests: 60,
+      windowSeconds: 60,
+    });
+    if (!rate.allowed) {
+      throw new RateLimitError(
+        "Analytics visit limit reached temporarily. Retry shortly.",
+        rate.retryAfterSeconds,
+      );
+    }
+
     const body = await readJsonBody(request);
     const input = parseWithSchema(
       recordAnalyticsVisitSchema,

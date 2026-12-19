@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ErrorFallback } from "@/components/common/error-fallback";
+import { captureClientExceptionSafely } from "@/lib/monitoring/sentry";
 
 interface ErrorWithDigest {
   digest?: string;
@@ -25,9 +26,11 @@ export function SegmentErrorView({
   title?: string;
 }) {
   useEffect(() => {
+    const digest = extractDigest(error);
     console.error("Route segment boundary caught an error.", {
-      digest: extractDigest(error),
+      digest,
     });
+    captureClientExceptionSafely({ error, digest, surface: "client" });
   }, [error]);
 
   return (

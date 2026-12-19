@@ -1,6 +1,13 @@
 import { z } from "zod";
-import { ALLOWED_MEDIA_BUCKETS } from "@/features/admin/schemas";
-import { noStoreJson, toAuthApiErrorResponse } from "@/lib/auth/http";
+import {
+  ALLOWED_MEDIA_BUCKETS,
+  BUCKET_UPLOAD_POLICIES,
+} from "@/features/admin/schemas";
+import {
+  assertSameOriginRequest,
+  noStoreJson,
+  toAuthApiErrorResponse,
+} from "@/lib/auth/http";
 import { requireAdminApiContext } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { parseWithSchema } from "@/lib/validation/parse";
@@ -15,6 +22,7 @@ const mediaUploadMetaSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    assertSameOriginRequest(request);
     const session = await requireAdminApiContext();
     const formData = await request.formData();
 
@@ -31,6 +39,17 @@ export async function POST(request: Request) {
       },
       "Invalid media upload bucket or asset slug.",
     );
+
+    const policy = BUCKET_UPLOAD_POLICIES[meta.bucket];
+    if (fileEntry.size === 0) {
+      throw new ValidationError("Uploaded file cannot be empty.");
+    }
+    if (fileEntry.size > policy.maxBytes) {
+      const limitMb = Math.round(policy.maxBytes / (1024 * 1024));
+      throw new ValidationError(
+        `File exceeds maximum allowed size of ${limitMb} MB for bucket "${meta.bucket}".`,
+      );
+    }
 
     const buffer = await fileEntry.arrayBuffer();
     const supabase = await createSupabaseServerClient();

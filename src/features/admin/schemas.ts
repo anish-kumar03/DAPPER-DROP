@@ -24,6 +24,34 @@ export const ALLOWED_MEDIA_BUCKETS = [
 
 export type MediaBucketId = (typeof ALLOWED_MEDIA_BUCKETS)[number];
 
+export interface BucketUploadPolicy {
+  maxBytes: number;
+  allowedMimeTypes: readonly string[];
+}
+
+export const BUCKET_UPLOAD_POLICIES: Record<MediaBucketId, BucketUploadPolicy> = {
+  "product-uploads": {
+    maxBytes: 5 * 1024 * 1024,
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
+  },
+  "brand-assets": {
+    maxBytes: 2 * 1024 * 1024,
+    allowedMimeTypes: ["image/svg+xml", "image/png", "image/webp"],
+  },
+  "promotional-banners": {
+    maxBytes: 5 * 1024 * 1024,
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+  },
+  "editorial-media": {
+    maxBytes: 5 * 1024 * 1024,
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+  },
+  "category-artwork": {
+    maxBytes: 5 * 1024 * 1024,
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
+  },
+};
+
 export const productVariantInputSchema = z.object({
   id: uuidSchema.optional(),
   sku: z

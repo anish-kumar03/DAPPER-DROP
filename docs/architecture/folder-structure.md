@@ -74,26 +74,28 @@
 │   ├── hooks/                     # Reusable Client Component React hooks
 │   ├── lib/
 │   │   ├── analytics/             # Typed 12-event GA4 validator, Consent Mode v2 state, EventDeduplicator & UTM/affiliate attribution
-│   │   ├── auth/                  # Session DAL (session.ts), cron Bearer validator (cron.ts), cookies, RBAC (roles.ts), HTTP mappers
+│   │   ├── auth/                  # Session DAL (session.ts), cron Bearer validator, Same-Origin CSRF guard (origin.ts), cookies, RBAC, HTTP mappers
 │   │   ├── db/                    # Supabase browser, SSR server, and admin clients + DB types
 │   │   ├── monetization/          # AdSense surface allowlist guards & sponsored disclosure formatters
+│   │   ├── monitoring/            # Shared PII/credential redactor & optional scrubbed Sentry Envelope client
 │   │   ├── seo/                   # Canonical metadata, Schema.org JSON-LD builders & crawlable sitemap generator
 │   │   ├── utils.ts               # shadcn cn utility re-export
-│   │   └── validation/            # Shared Zod schemas (env, pagination, URLs, emails, phones)
+│   │   └── validation/            # Shared Zod schemas (env, pagination, SSRF-safe URLs, emails, phones)
 │   ├── providers/
 │   │   ├── marketplace/           # MarketplaceProvider contract, FlipkartAffiliateProvider, Zod API schemas, MockDevMarketplaceProvider & registry
 │   │   ├── notifications/         # Transactional email transport (NodemailerSmtpProvider) & future PushNotificationProvider interface
 │   │   └── search/                # SearchProvider contract, PostgresSearchProvider (FTS), FixtureSearchProvider & registry
 │   ├── repositories/              # Server-only Zod-validated DB repositories (product, category, brand, discovery, offer, automation, user, role, admin, marketplace)
-│   ├── services/                  # Server-only orchestration (admin-cms, deal-automation, retry, notification-dispatch, unsubscribe-token, marketplace-sync, outbound-redirect, media-upload, offer-pricing, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
+│   ├── services/                  # Server-only orchestration (admin-cms, deal-automation, retry, notification-dispatch, unsubscribe-token, marketplace-sync, outbound-redirect, media-upload, offer-pricing, monitoring, rate-limit, CAPTCHA/HMAC guard, redacted logger, health)
 │   ├── types/                     # Shared API response and domain contracts
 │   ├── utils/                     # Typed AppError hierarchy, safe error serialization, formatters
-│   └── proxy.ts                   # Next.js 16 session refresh and private-route fail-closed proxy
+│   └── proxy.ts                   # Next.js 16 SSR auth cookie refresh, Same-Origin CSRF guard & private-route fail-closed proxy
 ├── tests/
 │   ├── db/                        # Live Supabase PostgreSQL RLS, constraints & storage tests
-│   ├── e2e/                       # Playwright route, workflow, and multi-viewport overflow suites
-│   ├── integration/               # Route handler and provider boundary integration tests
-│   ├── unit/                      # Unit tests for env validation, catalog query, discount math, logs, components
+│   ├── e2e/                       # Playwright route, journey, accessibility & multi-viewport overflow suites
+│   ├── integration/               # Route handler, CSRF, rate-limit & provider boundary integration tests
+│   ├── load/                      # k6 staging load-test baseline script (k6-baseline.js)
+│   ├── unit/                      # Unit tests for env validation, hardening, catalog query, discount math, logs, components
 │   └── setup.ts                   # Vitest + Testing Library + server-only test setup
 ├── AGENTS.md                      # Permanent engineering rules for contributors and agents
 ├── compose.yaml                   # Local Docker Compose service definition

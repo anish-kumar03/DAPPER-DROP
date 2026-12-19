@@ -1,30 +1,10 @@
 import "server-only";
 
+import { redactSensitiveFields } from "@/lib/monitoring/redact";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
-const SENSITIVE_KEY_PATTERN =
-  /(token|secret|password|pass|otp|verification[-_]?code|auth[-_]?code|challenge|session[-_]?id|api[-_]?key|service[-_]?role|authorization|cookie)/i;
-
-/**
- * Recursively masks values associated with sensitive key names before writing logs.
- */
-export function redactSensitiveFields(value: unknown, depth = 0): unknown {
-  if (depth > 6 || value === null || typeof value !== "object") {
-    return value;
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item) => redactSensitiveFields(item, depth + 1));
-  }
-
-  const sanitized: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    sanitized[key] = SENSITIVE_KEY_PATTERN.test(key)
-      ? "[REDACTED]"
-      : redactSensitiveFields(entry, depth + 1);
-  }
-  return sanitized;
-}
+export { redactSensitiveFields };
 
 function writeLog(
   level: LogLevel,

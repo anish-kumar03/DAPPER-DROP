@@ -211,7 +211,10 @@ export async function CatalogBrowseView({
           hideCategoryList={Boolean(forcedCategory)}
         />
 
-        <div className="space-y-5">
+        <section aria-labelledby="catalog-results-heading" className="space-y-5">
+          <h2 id="catalog-results-heading" className="sr-only">
+            {title} catalog results
+          </h2>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
             <MobileFilterTrigger
               department={department}
@@ -258,7 +261,7 @@ export async function CatalogBrowseView({
               slotLabel={categoryAdSlot.name}
             />
           ) : null}
-        </div>
+        </section>
       </div>
     </div>
   );

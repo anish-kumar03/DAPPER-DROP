@@ -36,6 +36,7 @@ export function getIntegrationCapabilities(): IntegrationCapabilities {
     smsConfigured,
     analyticsConfigured: Boolean(pub.NEXT_PUBLIC_GA4_MEASUREMENT_ID),
     cronSecretConfigured: Boolean(srv.CRON_SECRET && srv.CRON_SECRET.length >= 32),
+    monitoringConfigured: Boolean(srv.SENTRY_DSN || pub.NEXT_PUBLIC_SENTRY_DSN),
   };
 }
 

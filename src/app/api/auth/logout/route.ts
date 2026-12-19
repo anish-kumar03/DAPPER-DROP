@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
-import { toAuthApiErrorResponse } from "@/lib/auth/http";
+import { assertSameOriginRequest, toAuthApiErrorResponse } from "@/lib/auth/http";
 import {
   createSupabaseServerClient,
   isSupabaseAuthConfigured,
 } from "@/lib/db/supabase-server";
 import { logger } from "@/services/logger.service";
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    assertSameOriginRequest(request);
     if (!isSupabaseAuthConfigured()) {
       return NextResponse.json(
         { ok: true },

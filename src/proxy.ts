@@ -6,10 +6,12 @@ import {
   hardenAuthCookieOptions,
   resolveSecureAuthCookieFlag,
 } from "@/lib/auth/cookies";
+import { isSameOriginMutationAllowed } from "@/lib/auth/origin";
 import type { Database } from "@/lib/db/types";
 
 const PROTECTED_PREFIXES = ["/account", "/admin"] as const;
 const AUTH_ENTRY_PATHS = new Set(["/login", "/register", "/verify-otp"]);
+const CSRF_EXEMPT_API_PREFIXES = ["/api/cron"] as const;
 
 function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some(
@@ -26,6 +28,25 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isProtectedRoute = matchesPrefix(pathname, PROTECTED_PREFIXES);
   const isAuthEntryRoute = AUTH_ENTRY_PATHS.has(pathname);
+  const isApiRoute = pathname === "/api" || pathname.startsWith("/api/");
+
+  if (
+    isApiRoute &&
+    !matchesPrefix(pathname, CSRF_EXEMPT_API_PREFIXES) &&
+    !isSameOriginMutationAllowed(request)
+  ) {
+    return NextResponse.json(
+      {
+        code: "FORBIDDEN",
+        message: "Cross-origin state-changing request rejected.",
+        statusCode: 403,
+      },
+      {
+        status: 403,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+  }
 
   let response = NextResponse.next({
     request,
@@ -33,7 +54,13 @@ export async function proxy(request: NextRequest) {
 
   const supabaseConfig = getRuntimeSupabasePublicConfig();
 
-  if (!supabaseConfig) {
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some(
+      (cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"),
+    );
+
+  if (!supabaseConfig || !hasSupabaseAuthCookie) {
     if (isProtectedRoute) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set(
