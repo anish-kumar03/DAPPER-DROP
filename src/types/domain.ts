@@ -134,3 +134,15 @@ export interface HealthReport {
   readonly timestamp: string;
   readonly capabilities: IntegrationCapabilities;
 }
+
+export type DatabaseConnectivityStatus = "connected" | "unreachable" | "unconfigured";
+
+export interface ReadinessReport {
+  readonly status: "ready" | "degraded" | "not_configured";
+  readonly service: "dapper-drop";
+  readonly environment: "development" | "test" | "production";
+  readonly timestamp: string;
+  readonly database: DatabaseConnectivityStatus;
+  readonly dbLatencyMs: number | null;
+  readonly capabilities: IntegrationCapabilities;
+}

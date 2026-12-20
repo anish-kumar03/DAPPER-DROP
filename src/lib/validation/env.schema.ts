@@ -121,6 +121,7 @@ export const strictServerEnvSchema = z.object({
   SENTRY_DSN: optionalUrl,
   SENTRY_ENVIRONMENT: optionalNonEmpty,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
+  MAINTENANCE_MODE: booleanStringSchema.default(false),
 });
 
 /**
@@ -160,6 +161,10 @@ export const bootServerEnvSchema = z.object({
   SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.coerce.number().min(0).max(1).default(0.1),
+  ),
+  MAINTENANCE_MODE: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    booleanStringSchema.default(false),
   ),
 });
 

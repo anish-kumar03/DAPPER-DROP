@@ -7,6 +7,11 @@ import {
   resolveSecureAuthCookieFlag,
 } from "@/lib/auth/cookies";
 import { isSameOriginMutationAllowed } from "@/lib/auth/origin";
+import {
+  getCanonicalHostRedirectUrl,
+  isMaintenanceExemptPath,
+  isMaintenanceModeEnabled,
+} from "@/lib/ops/routing";
 import type { Database } from "@/lib/db/types";
 
 const PROTECTED_PREFIXES = ["/account", "/admin"] as const;
@@ -25,10 +30,43 @@ function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
  * Authoritative RBAC and RLS checks still run in Server Components and Route Handlers.
  */
 export async function proxy(request: NextRequest) {
+  const canonicalRedirect = getCanonicalHostRedirectUrl(request);
+  if (canonicalRedirect) {
+    return NextResponse.redirect(canonicalRedirect, 308);
+  }
+
   const pathname = request.nextUrl.pathname;
   const isProtectedRoute = matchesPrefix(pathname, PROTECTED_PREFIXES);
   const isAuthEntryRoute = AUTH_ENTRY_PATHS.has(pathname);
   const isApiRoute = pathname === "/api" || pathname.startsWith("/api/");
+
+  if (isMaintenanceModeEnabled() && !isMaintenanceExemptPath(pathname)) {
+    if (isApiRoute) {
+      return NextResponse.json(
+        {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Dapper Drop is undergoing brief scheduled maintenance.",
+          statusCode: 503,
+        },
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": "300",
+          },
+        },
+      );
+    }
+
+    const maintenanceUrl = new URL("/maintenance", request.url);
+    return NextResponse.rewrite(maintenanceUrl, {
+      status: 503,
+      headers: {
+        "Cache-Control": "no-store",
+        "Retry-After": "300",
+      },
+    });
+  }
 
   if (
     isApiRoute &&

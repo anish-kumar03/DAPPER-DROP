@@ -4,20 +4,20 @@
 - Integration Branch: `develop`
 - Production Branch: `main`
 
-| Phase        | Scope                                                                          | Status       |
-| ------------ | ------------------------------------------------------------------------------ | ------------ |
-| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                     | Complete     |
-| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System           | Complete     |
-| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations      | Complete     |
-| Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account  | Complete     |
-| Phase 05     | Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs) | Complete     |
-| Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync) | Complete     |
-| **Phase 07** | **Live Catalog Search, Discovery, Detail, Compare & Price History Engine**     | **Complete** |
-| **Phase 08** | **Automated Deal Lifecycle, Stock Monitoring, Scheduled Sync & Notifications** | **Complete** |
-| **Phase 09** | **Technical SEO, Clean URL Architecture, JSON-LD & Editorial Guides CMS**      | **Complete** |
-| **Phase 10** | **Google Analytics 4, Affiliate Attribution, Monetization & Compliance**       | **Complete** |
-| **Phase 11** | **Comprehensive QA, Security, Performance, Accessibility & Load Hardening**    | **Complete** |
-| Phase 12     | Production Release Verification, Staging Promotion & Launch on `main`          | Planned      |
+| Phase        | Scope                                                                          | Status                                            |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Phase 01     | Application Foundation, Architecture, Docker, CI/CD & Docs                     | Complete                                          |
+| Phase 02     | Brand System, Design Tokens, Campaign Imagery & Responsive UI System           | Complete                                          |
+| Phase 03     | PostgreSQL Database Architecture, RLS, Storage, Repositories & Migrations      | Complete                                          |
+| Phase 04     | Passwordless Authentication (Supabase Email OTP, +91 SMS OTP), RBAC & Account  | Complete                                          |
+| Phase 05     | Private Administrator Dashboard & CMS (`/admin`, CRUD, Media, Analytics, Logs) | Complete                                          |
+| Phase 06     | Official Marketplace Provider Integration (Flipkart Affiliate API & Feed Sync) | Complete                                          |
+| **Phase 07** | **Live Catalog Search, Discovery, Detail, Compare & Price History Engine**     | **Complete**                                      |
+| **Phase 08** | **Automated Deal Lifecycle, Stock Monitoring, Scheduled Sync & Notifications** | **Complete**                                      |
+| **Phase 09** | **Technical SEO, Clean URL Architecture, JSON-LD & Editorial Guides CMS**      | **Complete**                                      |
+| **Phase 10** | **Google Analytics 4, Affiliate Attribution, Monetization & Compliance**       | **Complete**                                      |
+| **Phase 11** | **Comprehensive QA, Security, Performance, Accessibility & Load Hardening**    | **Complete**                                      |
+| **Phase 12** | **Production Deployment Prep, Hostinger Audit, DR Docs & Verification Suite**  | **Prepared (Pending Hosting Purchase & Go-Live)** |
 
 ## Phase 04 Deliverables Checklist
 
@@ -92,3 +92,13 @@
 - [x] Optional scrubbed Sentry monitoring (`src/lib/monitoring/redact.ts`, `sentry.ts`, `monitoring.service.ts`), strict log redaction (`otp`, `password`, `token`, `smtpUser`/`smtpPass`, raw `email`/`phone`, inline `Bearer` & URL credentials), and upgraded `.github/workflows/{ci,security}.yml` (`npm audit`, CodeQL, Gitleaks, Trivy image scan, E2E, Docker startup/shutdown verification)
 - [x] Phase 11 hardening tests (`tests/unit/production-hardening.test.ts`, `tests/integration/production-hardening-routes.test.ts`), critical journeys A–E & Playwright accessibility suite (`tests/e2e/production-journeys.spec.ts`), and k6 load test (`tests/load/k6-baseline.js`)
 - [x] Final Phase 11 reports published in [Test Report](testing/test-report.md), [Security Audit](security/security-audit.md), and [Performance Report](testing/performance-report.md) with transparent documentation of local Docker-daemon constraints before Phase 12 launch
+
+## Phase 12 Exit Checklist (Production Deployment Preparation)
+
+- [x] Live read-only Hostinger account audit completed (`dapperdrop.online`, `Starter Business Email`, and `Reach 100` active/trial; `0` web hosting plans and `0` VPS instances currently purchased)
+- [x] Complete DNS zone backup documented in [Domain & DNS Guide](deployment/domain-dns.md) preserving all `MX`, `SPF`, `DMARC`, `DKIM a/b/c`, `autodiscover`, and `autoconfig` records
+- [x] Added dependency readiness endpoint (`GET /api/health/ready`), `www.dapperdrop.online` → `https://dapperdrop.online` `308` redirect, and zero-rebuild `MAINTENANCE_MODE=true` `503` handler + `/maintenance` page (`src/lib/ops/routing.ts`, `src/proxy.ts`)
+- [x] Finalized `.github/workflows/security.yml` (`trivy-action` pinned to verified `v0.36.0` commit SHA `ed142fd0673e97e23eac54620cfb913e5ce36c25`) and added protected `production` post-deployment smoke workflow (`.github/workflows/deploy.yml`)
+- [x] Created optional VPS Docker + Nginx alternative configs (`infra/vps/compose.prod.yaml`, `infra/vps/nginx/dapperdrop.conf`, `infra/vps/README.md`) and Kubernetes deferral ADR ([ADR](architecture/infrastructure-decision-kubernetes.md))
+- [x] Published [Production Deployment & Final Report](deployment/production-deployment.md), [Rollback Runbook](deployment/rollback.md), [Backup & Recovery](deployment/backup-recovery.md), [Maintenance Guide](deployment/maintenance.md), [Production Security Checklist](security/production-security-checklist.md), and [Incident Response](operations/incident-response.md)
+- [ ] **External Launch Gate (Not Yet Done)**: Purchase Hostinger plan (`Unlimited`/`Cloud Pro` or `KVM 2`), link production Supabase/SMTP/DLT/Flipkart secrets, merge PR `develop` → `main`, verify live HTTPS & smoke checks, and **then** tag `v1.0.0`

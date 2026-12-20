@@ -22,6 +22,7 @@ export default function robots(): MetadataRoute.Robots {
         "/search",
         "/saved",
         "/compare",
+        "/maintenance",
       ],
     },
     sitemap: `${origin}/sitemap.xml`,

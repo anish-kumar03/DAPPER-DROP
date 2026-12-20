@@ -2,7 +2,16 @@ import "server-only";
 
 import { getPublicEnv } from "@/config/env.public";
 import { getServerEnv } from "@/config/env.server";
-import type { HealthReport, IntegrationCapabilities } from "@/types/domain";
+import {
+  createSupabasePublicReadClient,
+  isSupabaseAuthConfigured,
+} from "@/lib/db/supabase-server";
+import type {
+  DatabaseConnectivityStatus,
+  HealthReport,
+  IntegrationCapabilities,
+  ReadinessReport,
+} from "@/types/domain";
 
 /**
  * Inspects integration configuration presence as booleans only.
@@ -49,5 +58,63 @@ export function getHealthReport(): HealthReport {
     environment: srv.NODE_ENV,
     timestamp: new Date().toISOString(),
     capabilities: getIntegrationCapabilities(),
+  };
+}
+
+/**
+ * Checks application readiness including read-only Supabase PostgreSQL connectivity.
+ * Never returns connection strings, credentials, or raw database error text.
+ */
+export async function getReadinessReport(options?: {
+  timeoutMs?: number;
+}): Promise<ReadinessReport> {
+  const srv = getServerEnv();
+  const capabilities = getIntegrationCapabilities();
+  const timeoutMs = options?.timeoutMs ?? 3_000;
+
+  let database: DatabaseConnectivityStatus = "unconfigured";
+  let dbLatencyMs: number | null = null;
+
+  if (isSupabaseAuthConfigured()) {
+    const started = performance.now();
+    try {
+      const client = createSupabasePublicReadClient();
+      const queryPromise = client.from("marketplaces").select("id").limit(1);
+      let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<{ error: { message: string } }>((resolve) => {
+        timeoutHandle = setTimeout(() => {
+          resolve({ error: { message: "Database readiness timeout" } });
+        }, timeoutMs);
+      });
+      try {
+        const result = await Promise.race([queryPromise, timeoutPromise]);
+        dbLatencyMs = Math.round(performance.now() - started);
+        database = result.error ? "unreachable" : "connected";
+      } finally {
+        if (timeoutHandle !== undefined) {
+          clearTimeout(timeoutHandle);
+        }
+      }
+    } catch {
+      dbLatencyMs = Math.round(performance.now() - started);
+      database = "unreachable";
+    }
+  }
+
+  const status =
+    database === "connected"
+      ? "ready"
+      : database === "unconfigured"
+        ? "not_configured"
+        : "degraded";
+
+  return {
+    status,
+    service: "dapper-drop",
+    environment: srv.NODE_ENV,
+    timestamp: new Date().toISOString(),
+    database,
+    dbLatencyMs,
+    capabilities,
   };
 }
