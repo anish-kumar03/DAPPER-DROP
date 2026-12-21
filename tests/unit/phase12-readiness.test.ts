@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseServerEnv } from "@/config/env.server";
 import {
   getCanonicalHostRedirectUrl,
+  isDemoFixtureFallbackAllowed,
   isMaintenanceExemptPath,
   isMaintenanceModeEnabled,
 } from "@/lib/ops/routing";
@@ -54,5 +55,18 @@ describe("Phase 12 Production Routing, Maintenance & Env Controls", () => {
     expect(parseServerEnv({}).MAINTENANCE_MODE).toBe(false);
     expect(parseServerEnv({ MAINTENANCE_MODE: "true" }).MAINTENANCE_MODE).toBe(true);
     expect(parseServerEnv({ MAINTENANCE_MODE: "false" }).MAINTENANCE_MODE).toBe(false);
+  });
+
+  it("blocks development fixture fallback strictly on canonical HTTPS production deployments", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://dapperdrop.online");
+    expect(isDemoFixtureFallbackAllowed()).toBe(false);
+
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    expect(isDemoFixtureFallbackAllowed()).toBe(true);
+
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://dapperdrop.online");
+    expect(isDemoFixtureFallbackAllowed()).toBe(true);
   });
 });

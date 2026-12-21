@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { noStoreJson, toAuthApiErrorResponse } from "@/lib/auth/http";
+import { noStoreJson, readJsonBody, toAuthApiErrorResponse } from "@/lib/auth/http";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-admin";
 import { isSupabaseAuthConfigured } from "@/lib/db/supabase-server";
+import { parseWithSchema } from "@/lib/validation/parse";
 import { automationRepository } from "@/repositories";
 import { verifyUnsubscribeToken } from "@/services/unsubscribe-token.service";
 import { ConfigurationError, ValidationError } from "@/utils/errors";
@@ -31,8 +32,12 @@ export async function POST(request: Request) {
     let rawToken = "";
 
     if (contentType.includes("application/json")) {
-      const json: unknown = await request.json();
-      rawToken = tokenBodySchema.parse(json).token;
+      const json = await readJsonBody(request);
+      rawToken = parseWithSchema(
+        tokenBodySchema,
+        json,
+        "Invalid unsubscribe verification token.",
+      ).token;
     } else {
       const url = new URL(request.url);
       rawToken = url.searchParams.get("token") ?? "";

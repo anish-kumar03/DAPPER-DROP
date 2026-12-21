@@ -4,9 +4,9 @@ export const siteConfig = {
   tagline: "Style Drops. Smarter Finds.",
   description:
     "Dapper Drop — Style Drops. Smarter Finds. Men's fashion, everyday essentials, footwear, grooming, and verified deal discovery.",
-  phase: "Phase 02 — Brand & UI System",
+  phase: "Production Ready — v1.0 Pre-Launch",
   fixtureBannerNotice:
-    "Development UI Preview: Displayed prices, stock states, and sample ratings are clearly labelled development fixtures. Live verified marketplace feeds activate in Phase 03.",
+    "Affiliate Disclosure: Dapper Drop curates men's fashion and verified retailer deals from approved partner feeds. Development sample previews are strictly restricted to unconfigured local/staging environments.",
   navigation: [
     { label: "Clothing", href: "/men/clothing" },
     { label: "Shoes", href: "/men/shoes" },

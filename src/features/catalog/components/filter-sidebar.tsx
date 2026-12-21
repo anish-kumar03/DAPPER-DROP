@@ -17,6 +17,7 @@ interface FilterSidebarProps {
   activeQuery: ParsedCatalogQuery;
   basePath: string;
   facets?: DiscoverySearchFacets;
+  dataMode?: "database" | "fixture";
   hideCategoryList?: boolean;
   onNavigate?: () => void;
 }
@@ -57,6 +58,7 @@ export function FilterSidebar({
   activeQuery,
   basePath,
   facets,
+  dataMode = "fixture",
   hideCategoryList = false,
   onNavigate,
 }: FilterSidebarProps) {
@@ -85,9 +87,11 @@ export function FilterSidebar({
   const brandOptions =
     facets && facets.brands.length > 0
       ? facets.brands.map((b) => ({ slug: b.value, name: b.label }))
-      : department
-        ? DEMO_FIXTURE_BRANDS.filter((b) => b.department === department)
-        : DEMO_FIXTURE_BRANDS;
+      : dataMode === "database"
+        ? []
+        : department
+          ? DEMO_FIXTURE_BRANDS.filter((b) => b.department === department)
+          : DEMO_FIXTURE_BRANDS;
 
   function applyParamUpdates(updates: Record<string, string | undefined>) {
     const next = new URLSearchParams(searchParams.toString());
@@ -471,6 +475,7 @@ export function MobileFilterTrigger({
   activeQuery,
   basePath,
   facets,
+  dataMode,
   hideCategoryList,
 }: FilterSidebarProps) {
   const [open, setOpen] = useState(false);
@@ -500,6 +505,7 @@ export function MobileFilterTrigger({
           activeQuery={activeQuery}
           basePath={basePath}
           facets={facets}
+          dataMode={dataMode}
           hideCategoryList={hideCategoryList}
           onNavigate={() => setOpen(false)}
         />

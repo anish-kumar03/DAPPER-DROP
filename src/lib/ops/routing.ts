@@ -20,6 +20,22 @@ export function isMaintenanceExemptPath(pathname: string): boolean {
 }
 
 /**
+ * Prevents development fixture prices, ratings, or placeholder brands from ever
+ * rendering on the canonical production deployment (`https://dapperdrop.online`)
+ * if Supabase credentials are accidentally missing.
+ */
+export function isDemoFixtureFallbackAllowed(): boolean {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().toLowerCase();
+  if (
+    process.env.NODE_ENV === "production" &&
+    siteUrl.startsWith(`https://${CANONICAL_PRODUCTION_HOST}`)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Returns the canonical HTTPS redirect target when traffic hits `www.dapperdrop.online`.
  * Returns `null` for all other hosts (including local/staging/preview domains).
  */

@@ -17,6 +17,7 @@ import {
   createSupabaseServerClient,
   isSupabaseAuthConfigured,
 } from "@/lib/db/supabase-server";
+import { isDemoFixtureFallbackAllowed } from "@/lib/ops/routing";
 import { getEnabledHomepageSections } from "@/config/homepage";
 import { selectProductsForHomepageSection } from "@/features/home/utils/homepage-sections";
 import {
@@ -219,6 +220,9 @@ export async function getStorefrontProductDetail(slug: string): Promise<{
   detail: DiscoveryProductDetail | null;
 }> {
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return { dataMode: "database", detail: null };
+    }
     return {
       dataMode: "fixture",
       detail: buildFixtureProductDetail(slug),
@@ -248,6 +252,14 @@ export async function getComparisonCatalogData(
   compatibility: ComparisonCompatibilityResult;
 }> {
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return {
+        dataMode: "database",
+        selectedItems: [],
+        availableOptions: [],
+        compatibility: validateComparisonCompatibility([]),
+      };
+    }
     const allFixtureItems = DEMO_FIXTURE_PRODUCTS.map(fixtureToDiscoveryItem);
     const cleaned = identifiers.map((i) => i.trim().toLowerCase()).filter(Boolean);
     const matched =
@@ -319,6 +331,16 @@ export async function getHomepageDiscoveryData(): Promise<{
   brands: readonly DiscoveryBrandSummary[];
 }> {
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return {
+        dataMode: "database",
+        sections: [],
+        banners: [],
+        collections: [],
+        products: [],
+        brands: [],
+      };
+    }
     const sections = getEnabledHomepageSections().map((sec) => ({
       sectionKey: sec.id,
       displayOrder: sec.order,
@@ -383,6 +405,9 @@ export async function getBrandsCatalogData(): Promise<{
   brands: readonly DiscoveryBrandSummary[];
 }> {
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return { dataMode: "database", brands: [] };
+    }
     return {
       dataMode: "fixture",
       brands: DEMO_FIXTURE_BRANDS.map((brand) => ({
@@ -424,6 +449,9 @@ export async function getBrandBySlugDiscovery(rawSlug: string): Promise<{
   }
 
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return { dataMode: "database", brand: null };
+    }
     const matched = DEMO_FIXTURE_BRANDS.find(
       (brand) => brand.slug.toLowerCase() === cleanSlug,
     );
@@ -492,6 +520,9 @@ export async function resolveCatalogItemsByIds(
   }
 
   if (!isDatabaseCatalogEnabled()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return { dataMode: "database", items: [] };
+    }
     const lowerSet = new Set(cleaned.map((i) => i.toLowerCase()));
     const matched = DEMO_FIXTURE_PRODUCTS.filter(
       (p) => lowerSet.has(p.id.toLowerCase()) || lowerSet.has(p.slug.toLowerCase()),

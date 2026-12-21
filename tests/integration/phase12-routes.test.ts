@@ -10,6 +10,7 @@ const mockSupabaseServer = vi.hoisted(() => ({
 vi.mock("@/lib/db/supabase-server", () => mockSupabaseServer);
 
 import { GET as readyGet } from "@/app/api/health/ready/route";
+import { POST as unsubscribePost } from "@/app/api/notifications/unsubscribe/route";
 import { proxy } from "@/proxy";
 
 describe("Phase 12 Readiness Endpoint, Canonical www Redirect & Maintenance Proxy", () => {
@@ -102,5 +103,25 @@ describe("Phase 12 Readiness Endpoint, Canonical www Redirect & Maintenance Prox
       new NextRequest("https://dapperdrop.online/api/health/ready"),
     );
     expect(healthExemptRes.status).toBe(200);
+  });
+
+  it("returns 400 VALIDATION_ERROR instead of 500 for malformed JSON or invalid token payload on unsubscribe", async () => {
+    const badJsonRes = await unsubscribePost(
+      new Request("https://dapperdrop.online/api/notifications/unsubscribe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{not-json",
+      }),
+    );
+    expect(badJsonRes.status).toBe(400);
+
+    const shortTokenRes = await unsubscribePost(
+      new Request("https://dapperdrop.online/api/notifications/unsubscribe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: "short" }),
+      }),
+    );
+    expect(shortTokenRes.status).toBe(400);
   });
 });

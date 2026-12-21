@@ -208,6 +208,7 @@ export async function CatalogBrowseView({
           activeQuery={parsed}
           basePath={basePath}
           facets={searchResponse.facets}
+          dataMode={searchResponse.dataMode}
           hideCategoryList={Boolean(forcedCategory)}
         />
 
@@ -221,6 +222,7 @@ export async function CatalogBrowseView({
               activeQuery={parsed}
               basePath={basePath}
               facets={searchResponse.facets}
+              dataMode={searchResponse.dataMode}
               hideCategoryList={Boolean(forcedCategory)}
             />
             <p className="text-xs text-muted-foreground">

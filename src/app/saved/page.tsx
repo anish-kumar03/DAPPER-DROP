@@ -22,7 +22,8 @@ export default function SavedPage() {
         <h1 className="dd-text-page-heading text-foreground">Saved Deals</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Bookmark drops here to monitor price drops and visit partner retailers when
-          ready. Saved selections persist locally in your browser during Phase 02.
+          ready. Selections persist locally for guests and sync to your account when
+          signed in.
         </p>
       </div>
 

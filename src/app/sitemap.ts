@@ -5,6 +5,7 @@ import {
   createSupabasePublicReadClient,
   isSupabaseAuthConfigured,
 } from "@/lib/db/supabase-server";
+import { isDemoFixtureFallbackAllowed } from "@/lib/ops/routing";
 import { resolveSiteOrigin } from "@/lib/seo/metadata";
 import { buildSitemapEntries } from "@/lib/seo/sitemap-builder";
 import { discoveryRepository } from "@/repositories";
@@ -13,6 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = resolveSiteOrigin();
 
   if (!isSupabaseAuthConfigured()) {
+    if (!isDemoFixtureFallbackAllowed()) {
+      return buildSitemapEntries({ origin });
+    }
     return buildSitemapEntries({
       origin,
       brands: DEMO_FIXTURE_BRANDS.map((b) => ({ slug: b.slug, isActive: true })),
