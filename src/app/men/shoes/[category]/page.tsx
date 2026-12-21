@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { STOREFRONT_CATEGORIES } from "@/config/navigation";
+import { SubcategoryBrowsePage } from "@/features/catalog/components/subcategory-browse-page";
+import { buildSubcategorySeoMetadata } from "@/lib/seo/metadata";
+
+export function generateStaticParams() {
+  const group = STOREFRONT_CATEGORIES.find((g) => g.slug === "shoes");
+  return (group?.subcategories ?? []).map((sub) => ({
+    category: sub.slug,
+  }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ category: string }>;
+}): Promise<Metadata> {
+  const { category } = await params;
+  return buildSubcategorySeoMetadata("shoes", category);
+}
+
+export default function ShoesSubcategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <SubcategoryBrowsePage
+      department="shoes"
+      params={params}
+      searchParams={searchParams}
+    />
+  );
+}
