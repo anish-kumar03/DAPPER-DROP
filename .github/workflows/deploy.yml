@@ -1,0 +1,148 @@
+name: Production Post-Deploy Verification
+
+# NOTE: Production deployments on Hostinger managed Node.js hosting run via
+# Hostinger's native GitHub repository integration watching the `main` branch.
+# This workflow performs post-deployment smoke, TLS, header, redirect, and SEO
+# verification inside the protected `production` GitHub environment without
+# inventing any unsupported Hostinger deployment API.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Canonical production URL to verify"
+        required: true
+        default: "https://dapperdrop.online"
+      check_www_redirect:
+        description: "Verify www.dapperdrop.online redirects to apex domain"
+        type: boolean
+        required: false
+        default: true
+      require_db_ready:
+        description: "Require /api/health/ready to return HTTP 200 (database connected)"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-production:
+    name: Smoke, TLS, Header & SEO Verification
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Normalize target URL
+        id: target
+        env:
+          INPUT_URL: ${{ inputs.target_url }}
+        run: |
+          set -euo pipefail
+          clean_url="${INPUT_URL%/}"
+          case "$clean_url" in
+            https://*) ;;
+            *)
+              echo "Target URL must use https:// (got: $clean_url)"
+              exit 1
+              ;;
+          esac
+          echo "url=$clean_url" >> "$GITHUB_OUTPUT"
+
+      - name: Check liveness, readiness, TLS & security headers
+        env:
+          TARGET_URL: ${{ steps.target.outputs.url }}
+          REQUIRE_DB_READY: ${{ inputs.require_db_ready }}
+        run: |
+          set -euo pipefail
+
+          echo "## Production Verification Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Target: \`$TARGET_URL\`" >> "$GITHUB_STEP_SUMMARY"
+
+          health_status=$(curl -sS -o /tmp/health.json -w "%{http_code}" "$TARGET_URL/api/health")
+          test "$health_status" -eq 200
+          grep -q '"status":"ok"' /tmp/health.json
+          echo "- \`/api/health\`: HTTP $health_status OK" >> "$GITHUB_STEP_SUMMARY"
+
+          ready_status=$(curl -sS -o /tmp/ready.json -w "%{http_code}" "$TARGET_URL/api/health/ready")
+          echo "- \`/api/health/ready\`: HTTP $ready_status" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REQUIRE_DB_READY" = "true" ] && [ "$ready_status" -ne 200 ]; then
+            echo "Readiness check failed with HTTP $ready_status"
+            exit 1
+          fi
+
+          headers=$(curl -sSI "$TARGET_URL/")
+          echo "$headers" | grep -iq "^x-content-type-options: nosniff"
+          echo "$headers" | grep -iq "^x-frame-options: DENY"
+          echo "$headers" | grep -iq "^content-security-policy:"
+          echo "$headers" | grep -iq "^strict-transport-security:"
+          if echo "$headers" | grep -iq "^x-powered-by:"; then
+            echo "Unexpected X-Powered-By header exposed!"
+            exit 1
+          fi
+          echo "- Security headers (nosniff, DENY, CSP, HSTS, no X-Powered-By): OK" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check www redirect and core routes
+        env:
+          TARGET_URL: ${{ steps.target.outputs.url }}
+          CHECK_WWW: ${{ inputs.check_www_redirect }}
+        run: |
+          set -euo pipefail
+
+          if [ "$CHECK_WWW" = "true" ]; then
+            www_code=$(curl -s -o /dev/null -w "%{http_code}" "https://www.dapperdrop.online/")
+            www_loc=$(curl -sI "https://www.dapperdrop.online/" | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')
+            case "$www_code" in
+              301|302|307|308) ;;
+              *)
+                echo "Expected redirect from www.dapperdrop.online, got HTTP $www_code"
+                exit 1
+                ;;
+            esac
+            echo "- \`www.dapperdrop.online\` redirect: HTTP $www_code -> \`$www_loc\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          for route in \
+            "/" \
+            "/men/clothing" \
+            "/deals" \
+            "/search?q=shirt" \
+            "/compare" \
+            "/saved" \
+            "/guides" \
+            "/affiliate-disclosure" \
+            "/privacy" \
+            "/terms" \
+            "/cookies" \
+            "/contact" \
+            "/robots.txt" \
+            "/sitemap.xml"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "$TARGET_URL$route")
+            test "$code" -eq 200
+            echo "- \`$route\`: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          admin_code=$(curl -s -o /dev/null -w "%{http_code}" "$TARGET_URL/admin")
+          case "$admin_code" in
+            302|303|307|308) ;;
+            *)
+              echo "Expected unauthenticated /admin redirect, got HTTP $admin_code"
+              exit 1
+              ;;
+          esac
+          echo "- \`/admin\` auth redirect: HTTP $admin_code OK" >> "$GITHUB_STEP_SUMMARY"
+
+          admin_api_code=$(curl -s -o /dev/null -w "%{http_code}" "$TARGET_URL/api/admin/products")
+          case "$admin_api_code" in
+            401|403) ;;
+            *)
+              echo "Expected unauthenticated /api/admin/products 401/403, got HTTP $admin_api_code"
+              exit 1
+              ;;
+          esac
+          echo "- \`/api/admin/products\` fail-closed: HTTP $admin_api_code OK" >> "$GITHUB_STEP_SUMMARY"

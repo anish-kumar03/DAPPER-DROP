@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 72" fill="none">
+  <rect x="4" y="4" width="64" height="64" rx="16" fill="#172B40" />
+  <path
+    d="M21 22h14c9.389 0 16 6.268 16 14s-6.611 14-16 14H21V22Z"
+    stroke="#FFFFFF"
+    stroke-width="4.5"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M31 29h5.5c4.694 0 8.5 3.134 8.5 7s-3.806 7-8.5 7H31V29Z"
+    fill="#8FC9F4"
+  />
+  <circle cx="52" cy="21" r="4.5" fill="#8FC9F4" />
+  <text
+    x="84"
+    y="37"
+    fill="#172B40"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="800"
+    letter-spacing="-0.6"
+  >
+    DAPPER DROP
+  </text>
+  <text
+    x="84"
+    y="56"
+    fill="#4E6075"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-size="13"
+    font-weight="500"
+    letter-spacing="0.4"
+  >
+    Style Drops. Smarter Finds.
+  </text>
+</svg>
