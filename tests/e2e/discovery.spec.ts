@@ -10,10 +10,12 @@ test.describe("Phase 07 Discovery Search, Filtering, Detail & Comparison", () =>
     // 1. Indexable category route renders breadcrumb, heading, and related collections
     const catRes = await page.goto("/men/clothing/shirts");
     expect(catRes?.status()).toBe(200);
+    await waitForStreamingSettled(page);
+    const catMain = page.locator("#main-content");
     await expect(
-      page.getByRole("heading", { level: 1, name: /Shirts/i }),
+      catMain.getByRole("heading", { level: 1, name: /Shirts/i }),
     ).toBeVisible();
-    await expect(page.getByText(/Explore More in Clothing/i)).toBeVisible();
+    await expect(catMain.getByText(/Explore More in Clothing/i)).toBeVisible();
 
     // 2. Composable filters & Sort dropdown sync query strings on /deals
     await page.goto("/deals");
@@ -81,10 +83,14 @@ test.describe("Phase 07 Discovery Search, Filtering, Detail & Comparison", () =>
     await page.goto(
       "/compare?ids=brushed-oxford-button-down-sky-blue,minimal-leather-court-sneakers-white",
     );
+    await waitForStreamingSettled(page);
+    const compareMain = page.locator("#main-content");
     await expect(
-      page.getByRole("heading", { level: 1, name: /Compare Deals/i }),
+      compareMain.getByRole("heading", { level: 1, name: /Compare Deals/i }),
     ).toBeVisible();
-    await expect(page.getByText(/Category Compatibility Warning/i)).toBeVisible();
+    await expect(
+      compareMain.getByText(/Category Compatibility Warning/i),
+    ).toBeVisible();
 
     // SearchBar opens suggestions popover and navigates cleanly
     const searchInput = page

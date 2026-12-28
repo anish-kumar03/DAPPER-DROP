@@ -125,18 +125,23 @@ All 5 annotations from check run `156598268136` were inspected and addressed wit
 
 ---
 
-## 4. GitHub Actions Verification on `70d026a` & Follow-Up Fix
+## 4. GitHub Actions Verification History & Follow-Up Fix
 
-- **Run results on commit `70d026a` (before `.gitleaksignore` comment cleanup)**:
+- **Run results on commit `70d026a`**:
   - `CodeQL` (`github-advanced-security`) & `CodeQL SAST Analysis`: **Success** (all 5 alerts cleared).
   - `Docker Image Trivy Scan` (`push` & `pull_request`): **Success** (zero fixable `HIGH`/`CRITICAL` OS or library CVEs).
   - `Docker Production Runtime Verification` (`push` & `pull_request`): **Success**.
   - `npm Dependency Audit` (`push` & `pull_request`): **Success** (`0` vulnerabilities).
   - `Lint, Format, Typecheck, Test & Build` (`push` & `pull_request`): **Success**.
   - `Playwright E2E & Accessibility Smoke` (`push`): **Success**.
-  - `Gitleaks & Tracked Secret Hygiene`: **1 self-match** — `70d026ab8bb9c835c23d8867dc3e51b9f79cbc79:.gitleaksignore:generic-api-key:2` (the comment line inside `.gitleaksignore` itself quoted the legacy placeholder string!).
-- **Follow-up fix**: Replaced the quoted placeholder in `.gitleaksignore` comments with descriptive prose and added that exact historical fingerprint to `.gitleaksignore` (without rewriting `70d026a`).
-- **Pending confirmation**: Wait for the fresh GitHub Actions runs on the follow-up commit to confirm all `push` and `pull_request` checks complete green before merging PR #1.
+  - `Gitleaks & Tracked Secret Hygiene`: **1 self-match** — `70d026ab8bb9c835c23d8867dc3e51b9f79cbc79:.gitleaksignore:generic-api-key:2` (fixed in `4e9619b`).
+- **Run results on commit `4e9619b`**:
+  - `Security Baseline` (`push` & `pull_request`): **Success** (all 4 jobs including `Gitleaks`, `Trivy`, `CodeQL`, and `npm Dependency Audit`).
+  - `CodeQL` (`github-advanced-security`): **Success**.
+  - `CI` (`pull_request`): **Success** (all 3 jobs including `Playwright E2E & Accessibility Smoke` and `Docker Production Runtime Verification`).
+  - `CI` (`push`): **1 remaining streaming-SSR race** in `tests/e2e/discovery.spec.ts` (`lines 16` on `/men/clothing/shirts` and `87` on `/compare`), where `waitForStreamingSettled(page)` and `#main-content` scoping had only been applied to the `/product/...` block.
+- **Follow-up fix**: Applied `waitForStreamingSettled(page)` and `#main-content` scoping to those two remaining assertions in `tests/e2e/discovery.spec.ts`.
+- **Pending confirmation**: Wait for the fresh GitHub Actions runs on the follow-up commit to confirm all `push` and `pull_request` workflows complete green before merging PR #1.
 
 ## 5. Remaining Notes
 
