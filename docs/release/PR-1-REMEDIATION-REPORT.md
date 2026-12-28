@@ -125,16 +125,20 @@ All 5 annotations from check run `156598268136` were inspected and addressed wit
 
 ---
 
-## 4. Remaining Unresolved / Pending Verification Items
+## 4. GitHub Actions Verification on `70d026a` & Follow-Up Fix
 
-1. **Fresh GitHub Actions verification required after push**:
-   - Do **not** merge PR #1 until fresh GitHub Actions runs on the new `develop` commit confirm green results for:
-     - `Playwright E2E & Accessibility Smoke`
-     - `Gitleaks & Tracked Secret Hygiene`
-     - `Docker Image Trivy Scan`
-     - `CodeQL SAST Analysis` and the `CodeQL` check run
-     - `Docker Production Runtime Verification`
-2. **CodeQL heuristic note**: `js/user-controlled-bypass` can be sensitive on routes that dispatch `exchangeCodeForSession` vs `verifyOtp` based on URL parameters. If GitHub CodeQL still raises a false-positive alert after verifying the strengthened session/channel guards in `otp/verify/route.ts` and `auth/callback/route.ts`, inspect the exact alert path flow on the PR #1 run before deciding on a narrowly justified remediation or alert dismissal.
-3. **Trivy Alpine/BusyBox advisory note**: If Trivy still flags a newly disclosed `HIGH`/`CRITICAL` CVE in `node:24.24-alpine3.25` after `apk upgrade --no-cache`, check the exact CVE table in the GitHub Actions job log to confirm whether an upstream Alpine fix exists yet (and whether `node:24-slim` Debian Bookworm or updated package pinning is warranted).
-4. **Local Docker daemon**: `com.docker.service` remained stopped on this workstation; local `docker build` and container Trivy scan must be validated on GitHub Actions (or locally after starting Docker Desktop with Windows admin privileges).
-5. **Non-blocking CI runner deprecation warnings**: GitHub Actions warns that `actions/checkout@v4`, `actions/setup-node@v4`, `docker/setup-buildx-action@v3`, `docker/build-push-action@v6`, and `gitleaks/gitleaks-action@v2` target Node.js 20 while runners force Node.js 24. Track as a future workflow maintenance update.
+- **Run results on commit `70d026a` (before `.gitleaksignore` comment cleanup)**:
+  - `CodeQL` (`github-advanced-security`) & `CodeQL SAST Analysis`: **Success** (all 5 alerts cleared).
+  - `Docker Image Trivy Scan` (`push` & `pull_request`): **Success** (zero fixable `HIGH`/`CRITICAL` OS or library CVEs).
+  - `Docker Production Runtime Verification` (`push` & `pull_request`): **Success**.
+  - `npm Dependency Audit` (`push` & `pull_request`): **Success** (`0` vulnerabilities).
+  - `Lint, Format, Typecheck, Test & Build` (`push` & `pull_request`): **Success**.
+  - `Playwright E2E & Accessibility Smoke` (`push`): **Success**.
+  - `Gitleaks & Tracked Secret Hygiene`: **1 self-match** — `70d026ab8bb9c835c23d8867dc3e51b9f79cbc79:.gitleaksignore:generic-api-key:2` (the comment line inside `.gitleaksignore` itself quoted the legacy placeholder string!).
+- **Follow-up fix**: Replaced the quoted placeholder in `.gitleaksignore` comments with descriptive prose and added that exact historical fingerprint to `.gitleaksignore` (without rewriting `70d026a`).
+- **Pending confirmation**: Wait for the fresh GitHub Actions runs on the follow-up commit to confirm all `push` and `pull_request` checks complete green before merging PR #1.
+
+## 5. Remaining Notes
+
+1. **Local Docker daemon**: `com.docker.service` remained stopped on this workstation; container build and Trivy verification were confirmed via GitHub Actions instead of local Docker.
+2. **Non-blocking CI runner deprecation warnings**: GitHub Actions warns that `actions/checkout@v4`, `actions/setup-node@v4`, `docker/setup-buildx-action@v3`, `docker/build-push-action@v6`, and `gitleaks/gitleaks-action@v2` target Node.js 20 while runners force Node.js 24. Track as a future workflow maintenance update.
