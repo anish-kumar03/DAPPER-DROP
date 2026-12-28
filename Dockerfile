@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24.24-alpine3.25 AS base
+FROM node:26.15-alpine3.25 AS base
 WORKDIR /app
 RUN apk upgrade --no-cache
 
