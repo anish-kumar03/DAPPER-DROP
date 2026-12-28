@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStreamingSettled } from "./helpers/streaming";
 
 test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audit", () => {
   test("verifies hardened HTTP security headers and CSRF/admin boundaries", async ({
@@ -65,10 +66,14 @@ test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audi
       .first()
       .click();
     await expect(page).toHaveURL(/\/product\/brushed-oxford-button-down-sky-blue/);
+    await waitForStreamingSettled(page);
+    const main = page.locator("#main-content");
     await expect(
-      page.getByText(/Affiliate & External Purchase Disclosure/i),
+      main.getByText(/Affiliate & External Purchase Disclosure/i),
     ).toBeVisible();
-    await expect(page.getByText(/Available Marketplace Offers/i)).toBeVisible();
+    await expect(
+      main.getByRole("heading", { level: 2, name: /Available Marketplace Offers/i }),
+    ).toBeVisible();
 
     const partnerCta = page
       .getByRole("link", { name: /Buy on Flipkart|Buy on Partner Store/i })
@@ -172,6 +177,7 @@ test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audi
       await page.setViewportSize(vp);
       for (const route of routesToAudit) {
         await page.goto(route);
+        await waitForStreamingSettled(page);
         await expect(page.locator("main h1")).toBeVisible();
 
         const audit = await page.evaluate(() => {
@@ -179,6 +185,9 @@ test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audi
           const nav = document.querySelector("nav");
           const main = document.querySelector("main#main-content");
           const footer = document.querySelector("footer");
+          const hiddenStreamDivs = document.querySelectorAll(
+            'div[hidden][id^="S:"]',
+          ).length;
           const h1Count = document.querySelectorAll("h1").length;
 
           const headings = Array.from(
@@ -203,6 +212,7 @@ test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audi
 
           return {
             hasLandmarks: Boolean(header && nav && main && footer),
+            hiddenStreamDivs,
             h1Count,
             skippedHeading,
             imgsMissingAlt,
@@ -214,6 +224,10 @@ test.describe("Phase 11 Critical Journeys, Security Headers & Accessibility Audi
           audit.hasLandmarks,
           `Missing landmarks on ${route} (${vp.width}px)`,
         ).toBe(true);
+        expect(
+          audit.hiddenStreamDivs,
+          `Unsettled streaming SSR buffers on ${route} (${vp.width}px)`,
+        ).toBe(0);
         expect(audit.h1Count, `Expected 1 <h1> on ${route}`).toBe(1);
         expect(audit.skippedHeading, `Skipped heading hierarchy on ${route}`).toBe(
           false,

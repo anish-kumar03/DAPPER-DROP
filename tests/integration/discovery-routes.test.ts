@@ -96,6 +96,31 @@ describe("Phase 07 Catalog Discovery & Feedback API Routes", () => {
       new Request("http://localhost:3000/api/catalog/search?limit=500"),
     );
     expect(badRes.status).toBe(400);
+
+    // Unknown and prototype-pollution query keys are ignored safely
+    mockDiscoveryService.searchStorefrontCatalog.mockResolvedValueOnce({
+      dataMode: "database",
+      items: [],
+      totalItems: 0,
+      currentPage: 1,
+      totalPages: 1,
+      pageSize: 12,
+      facets: {
+        categories: [],
+        brands: [],
+        marketplaces: [],
+        sizes: [],
+        colors: [],
+        hasRatedProducts: false,
+      },
+    });
+    const protoRes = await searchGet(
+      new Request(
+        "http://localhost:3000/api/catalog/search?q=shirt&__proto__=polluted&constructor=bad&prototype=evil",
+      ),
+    );
+    expect(protoRes.status).toBe(200);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
   it("tracks browsing views cleanly and rejects invalid view payloads", async () => {

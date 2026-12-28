@@ -1,0 +1,9 @@
+# Narrowly scoped false-positive baseline for synthetic test fixture strings
+# (`visitorTokenHash: "visitor-abc-12345"` / `"visitor-abc12345"`) introduced in
+# historical phase commits prior to replacing them with non-key-like fixtures.
+# Existing phase commits are intentionally preserved without history rewrites.
+# All Gitleaks rules (including generic-api-key) remain fully enabled.
+0fee33c81380613425b28d7caccb7af51e00532c:tests/integration/production-hardening-routes.test.ts:generic-api-key:128
+0fee33c81380613425b28d7caccb7af51e00532c:tests/integration/production-hardening-routes.test.ts:generic-api-key:145
+75247d6d6b4875b114608bbed3b32556823c5018:tests/integration/analytics-and-monetization-routes.test.ts:generic-api-key:64
+75247d6d6b4875b114608bbed3b32556823c5018:tests/integration/analytics-and-monetization-routes.test.ts:generic-api-key:78

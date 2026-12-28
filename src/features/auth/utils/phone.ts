@@ -12,9 +12,7 @@ export function normalizeIndianPhoneToE164(rawPhone: string): string | null {
   }
 
   let candidate = compact;
-  if (candidate.startsWith("+91")) {
-    candidate = candidate;
-  } else if (candidate.startsWith("91") && candidate.length === 12) {
+  if (candidate.startsWith("91") && candidate.length === 12) {
     candidate = `+${candidate}`;
   } else if (candidate.startsWith("0") && candidate.length === 11) {
     candidate = `+91${candidate.slice(1)}`;

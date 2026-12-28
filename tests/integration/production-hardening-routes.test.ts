@@ -125,7 +125,7 @@ describe("Phase 11 Route Security, Proxy CSRF & Rate-Limit Integration", () => {
             "x-forwarded-for": "203.0.113.77",
           },
           body: JSON.stringify({
-            visitorTokenHash: "visitor-abc-12345",
+            visitorTokenHash: "dd_test_visitor_one",
             pagePath: "/deals",
             consentGranted: true,
           }),
@@ -142,7 +142,7 @@ describe("Phase 11 Route Security, Proxy CSRF & Rate-Limit Integration", () => {
           "x-forwarded-for": "203.0.113.77",
         },
         body: JSON.stringify({
-          visitorTokenHash: "visitor-abc-12345",
+          visitorTokenHash: "dd_test_visitor_one",
           pagePath: "/deals",
           consentGranted: true,
         }),

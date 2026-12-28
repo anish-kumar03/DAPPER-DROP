@@ -27,6 +27,8 @@ import { PATCH as profilePatch } from "@/app/api/account/profile/route";
 import { POST as adminRolesPost } from "@/app/api/admin/roles/route";
 import { GET as challengeGet } from "@/app/api/auth/challenge/route";
 import { POST as otpSendPost } from "@/app/api/auth/otp/send/route";
+import { POST as otpVerifyPost } from "@/app/api/auth/otp/verify/route";
+import { GET as authCallbackGet } from "@/app/auth/callback/route";
 
 describe("Phase 04 Auth & Protected API Routes", () => {
   beforeEach(() => {
@@ -167,5 +169,82 @@ describe("Phase 04 Auth & Protected API Routes", () => {
     );
     expect(cooldownHit.status).toBe(429);
     expect(cooldownHit.headers.get("Retry-After")).toBeTruthy();
+  });
+
+  it("rejects mismatched otpType/channel and missing sessions in /api/auth/otp/verify", async () => {
+    mockSupabaseServer.isSupabaseAuthConfigured.mockReturnValue(true);
+    const verifyOtp = vi.fn();
+    mockSupabaseServer.createSupabaseServerClient.mockResolvedValue({
+      auth: { verifyOtp },
+    });
+
+    const mismatched = await otpVerifyPost(
+      new Request("http://localhost:3000/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel: "email",
+          otpType: "sms",
+          email: "shopper@example.com",
+          token: "123456",
+        }),
+      }),
+    );
+    expect(mismatched.status).toBe(400);
+    expect(verifyOtp).not.toHaveBeenCalled();
+
+    verifyOtp.mockResolvedValueOnce({
+      data: { user: { id: "user-1", email: "shopper@example.com" }, session: null },
+      error: null,
+    });
+    const noSession = await otpVerifyPost(
+      new Request("http://localhost:3000/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel: "email",
+          otpType: "email",
+          email: "shopper@example.com",
+          token: "123456",
+        }),
+      }),
+    );
+    expect(noSession.status).toBe(401);
+    expect(mockAuthSession.syncVerifiedAuthUserToProfile).not.toHaveBeenCalled();
+  });
+
+  it("rejects ambiguous or unverified /auth/callback payloads without syncing profiles", async () => {
+    mockSupabaseServer.isSupabaseAuthConfigured.mockReturnValue(true);
+    const exchangeCodeForSession = vi.fn();
+    const verifyOtp = vi.fn();
+    mockSupabaseServer.createSupabaseServerClient.mockResolvedValue({
+      auth: { exchangeCodeForSession, verifyOtp },
+    });
+
+    // Both code and token_hash present -> rejected
+    const bothRes = await authCallbackGet(
+      new Request(
+        "http://localhost:3000/auth/callback?code=pkce_code_12345&token_hash=0123456789abcdef1234&type=email",
+      ),
+    );
+    expect(bothRes.status).toBe(307);
+    expect(bothRes.headers.get("location")).toContain("error=missing_token");
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(mockAuthSession.syncVerifiedAuthUserToProfile).not.toHaveBeenCalled();
+
+    // Missing session on PKCE exchange -> rejected
+    exchangeCodeForSession.mockResolvedValueOnce({
+      data: { user: { id: "user-2" }, session: null },
+      error: null,
+    });
+    const missingSessionRes = await authCallbackGet(
+      new Request("http://localhost:3000/auth/callback?code=pkce_code_12345"),
+    );
+    expect(missingSessionRes.status).toBe(307);
+    expect(missingSessionRes.headers.get("location")).toContain(
+      "error=verification_failed",
+    );
+    expect(mockAuthSession.syncVerifiedAuthUserToProfile).not.toHaveBeenCalled();
   });
 });

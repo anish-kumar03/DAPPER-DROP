@@ -1,3 +1,4 @@
+import type { VerifyOtpParams } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { verifyOtpRequestSchema } from "@/features/auth/schemas";
 import {
@@ -57,28 +58,63 @@ export async function POST(request: Request) {
       );
     }
 
+    let verifyParams: VerifyOtpParams;
+    let maskedTarget: string;
+    if (input.channel === "email") {
+      if (!normalizedEmail) {
+        throw new ValidationError("Email address is required for OTP verification.");
+      }
+      if (
+        input.otpType !== undefined &&
+        input.otpType !== "email" &&
+        input.otpType !== "email_change"
+      ) {
+        throw new ValidationError(
+          "OTP verification type is incompatible with email verification.",
+        );
+      }
+      verifyParams = {
+        email: normalizedEmail,
+        token: input.token,
+        type: input.otpType === "email_change" ? "email_change" : "email",
+      };
+      maskedTarget = maskEmail(normalizedEmail);
+    } else {
+      if (!normalizedPhone) {
+        throw new ValidationError(
+          "A valid Indian +91 mobile number is required for OTP verification.",
+        );
+      }
+      if (
+        input.otpType !== undefined &&
+        input.otpType !== "sms" &&
+        input.otpType !== "phone_change"
+      ) {
+        throw new ValidationError(
+          "OTP verification type is incompatible with mobile verification.",
+        );
+      }
+      verifyParams = {
+        phone: normalizedPhone,
+        token: input.token,
+        type: input.otpType === "phone_change" ? "phone_change" : "sms",
+      };
+      maskedTarget = maskPhoneE164(normalizedPhone);
+    }
+
     const supabase = await createSupabaseServerClient();
+    const verifyResult = await supabase.auth.verifyOtp(verifyParams);
 
-    const verifyResult =
-      input.channel === "email"
-        ? await supabase.auth.verifyOtp({
-            email: normalizedEmail ?? "",
-            token: input.token,
-            type: input.otpType === "email_change" ? "email_change" : "email",
-          })
-        : await supabase.auth.verifyOtp({
-            phone: normalizedPhone ?? "",
-            token: input.token,
-            type: input.otpType === "phone_change" ? "phone_change" : "sms",
-          });
-
-    if (verifyResult.error || !verifyResult.data.user) {
+    const requiresSession =
+      verifyParams.type === "email" || verifyParams.type === "sms";
+    if (
+      verifyResult.error ||
+      !verifyResult.data.user ||
+      (requiresSession && !verifyResult.data.session)
+    ) {
       logger.warn("OTP verification rejected", {
         channel: input.channel,
-        maskedTarget:
-          input.channel === "email" && normalizedEmail
-            ? maskEmail(normalizedEmail)
-            : maskPhoneE164(normalizedPhone ?? ""),
+        maskedTarget,
         code: verifyResult.error?.code,
       });
 

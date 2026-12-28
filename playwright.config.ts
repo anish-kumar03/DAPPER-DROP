@@ -22,8 +22,13 @@ export default defineConfig({
   ],
   webServer: {
     command: process.env.CI
-      ? `npm run start -- --port ${port}`
+      ? "node scripts/start-standalone.mjs"
       : `npm run dev -- --port ${port}`,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      HOSTNAME: "127.0.0.1",
+    },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

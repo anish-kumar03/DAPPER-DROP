@@ -61,7 +61,7 @@ describe("Phase 10 Analytics, Monetization & /go Attribution API Routes", () => 
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          visitorTokenHash: "visitor-abc12345",
+          visitorTokenHash: "dd_test_visitor_two",
           pagePath: "/deals",
           acquisitionChannel: "direct",
           consentGranted: false,
@@ -75,7 +75,7 @@ describe("Phase 10 Analytics, Monetization & /go Attribution API Routes", () => 
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          visitorTokenHash: "visitor-abc12345",
+          visitorTokenHash: "dd_test_visitor_two",
           pagePath: "/men/clothing/shirts",
           utmSource: "google",
           utmMedium: "cpc",

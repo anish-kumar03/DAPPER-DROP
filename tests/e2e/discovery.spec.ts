@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStreamingSettled } from "./helpers/streaming";
 
 test.describe("Phase 07 Discovery Search, Filtering, Detail & Comparison", () => {
   test("supports query-string filters, sorting options, and indexable subcategory browsing", async ({
@@ -32,19 +33,23 @@ test.describe("Phase 07 Discovery Search, Filtering, Detail & Comparison", () =>
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/product/brushed-oxford-button-down-sky-blue");
+    await waitForStreamingSettled(page);
+    const main = page.locator("#main-content");
 
     await expect(
-      page.getByRole("heading", {
+      main.getByRole("heading", {
         level: 1,
         name: /Brushed Cotton Oxford Button-Down Shirt/i,
       }),
     ).toBeVisible();
-    await expect(page.getByText(/Available Marketplace Offers/i)).toBeVisible();
     await expect(
-      page.getByText(/External Purchase & Redirect Disclosure/i),
+      main.getByRole("heading", { level: 2, name: /Available Marketplace Offers/i }),
     ).toBeVisible();
-    await expect(page.getByText(/Authorized Partner Reviews/i)).toBeVisible();
-    await expect(page.getByText(/Dapper Drop Community Fit & Notes/i)).toBeVisible();
+    await expect(
+      main.getByText(/External Purchase & Redirect Disclosure/i),
+    ).toBeVisible();
+    await expect(main.getByText(/Authorized Partner Reviews/i)).toBeVisible();
+    await expect(main.getByText(/Dapper Drop Community Fit & Notes/i)).toBeVisible();
 
     // Open Inspect modal
     await page

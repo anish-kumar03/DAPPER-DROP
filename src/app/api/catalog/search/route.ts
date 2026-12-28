@@ -21,6 +21,15 @@ const suggestQuerySchema = z.object({
   q: z.string().trim().max(120).default(""),
 });
 
+function readOptionalParam(params: URLSearchParams, key: string): string | undefined {
+  const value = params.get(key);
+  if (value === null) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
 export async function GET(request: Request) {
   try {
     const rate = enforcePublicApiRateLimit({
@@ -56,14 +65,26 @@ export async function GET(request: Request) {
       return noStoreJson(suggestions);
     }
 
-    const rawRecord: Record<string, string> = {};
-    for (const [key, value] of params.entries()) {
-      if (value.trim() !== "") {
-        rawRecord[key] = value;
-      }
-    }
+    const allowlistedParams = {
+      q: readOptionalParam(params, "q"),
+      department: readOptionalParam(params, "department"),
+      category: readOptionalParam(params, "category"),
+      brand: readOptionalParam(params, "brand"),
+      minPrice: readOptionalParam(params, "minPrice"),
+      maxPrice: readOptionalParam(params, "maxPrice"),
+      minDiscount: readOptionalParam(params, "minDiscount"),
+      maxDiscount: readOptionalParam(params, "maxDiscount"),
+      marketplace: readOptionalParam(params, "marketplace"),
+      availability: readOptionalParam(params, "availability"),
+      inStockOnly: readOptionalParam(params, "inStockOnly"),
+      size: readOptionalParam(params, "size"),
+      color: readOptionalParam(params, "color"),
+      minRating: readOptionalParam(params, "minRating"),
+      sort: readOptionalParam(params, "sort"),
+      page: readOptionalParam(params, "page"),
+    };
 
-    const parsedSearch = catalogSearchParamsSchema.safeParse(rawRecord);
+    const parsedSearch = catalogSearchParamsSchema.safeParse(allowlistedParams);
     if (!parsedSearch.success) {
       throw new ValidationError(
         "Invalid catalog search parameters.",

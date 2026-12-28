@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStreamingSettled } from "./helpers/streaming";
 
 test.describe("Phase 08 Deal Automation, Lifecycle & Notification Opt-Out", () => {
   test("fails closed on unauthenticated cron endpoints and admin automation UI/API", async ({
@@ -37,11 +38,13 @@ test.describe("Phase 08 Deal Automation, Lifecycle & Notification Opt-Out", () =
 
     // Product detail price history panel shows coverage summary & conservative disclaimer
     await page.goto("/product/brushed-oxford-button-down-sky-blue");
+    await waitForStreamingSettled(page);
+    const main = page.locator("#main-content");
     await expect(
-      page.getByRole("heading", { level: 2, name: /Recorded Price History/i }),
+      main.getByRole("heading", { level: 2, name: /Recorded Price History/i }),
     ).toBeVisible();
     await expect(
-      page.getByText(/observations recorded|price observations recorded/i),
+      main.getByText(/observations recorded|price observations recorded/i),
     ).toBeVisible();
 
     // Public unsubscribe landing page rejects missing/invalid token safely without leaking stack traces

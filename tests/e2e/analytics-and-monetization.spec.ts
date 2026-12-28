@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStreamingSettled } from "./helpers/streaming";
 
 test.describe("Phase 10 Analytics Consent, Affiliate Disclosure, Monetization & Compliance", () => {
   test("blocks GA4/AdSense before consent, persists user choices via banner and /cookies, and protects admin routes", async ({
@@ -60,11 +61,13 @@ test.describe("Phase 10 Analytics Consent, Affiliate Disclosure, Monetization & 
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/product/brushed-oxford-button-down-sky-blue");
+    await waitForStreamingSettled(page);
+    const main = page.locator("#main-content");
     await expect(
-      page.getByText(/Affiliate & External Purchase Disclosure/i),
+      main.getByText(/Affiliate & External Purchase Disclosure/i),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Read Affiliate Disclosure/i }),
+      main.getByRole("link", { name: /Read Affiliate Disclosure/i }),
     ).toBeVisible();
 
     // Auth routes never contain AdSense placements
